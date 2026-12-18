@@ -1,5 +1,5 @@
-/* loqme service worker — نسخه‌ی برنامه: 3.6.1 */
-const VERSION = '3.6.1';
+/* loqme service worker — نسخه‌ی برنامه: 3.7.0 */
+const VERSION = '3.7.0';
 const CACHE = 'loqme-' + VERSION;
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './maskable-512.png'];
 self.addEventListener('install', (e) => {
