@@ -85,6 +85,8 @@ h1, h2, h3, p { margin: 0; }
 /* surfaces */
 .card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 16px; box-shadow: var(--shadow); min-width: 0; }
 .card h2 { font-size: 17px; font-weight: 700; }
+.an-sticky { position: sticky; top: 0; z-index: 5; padding: 10px 14px; }
+.an-sticky h2 { font-size: 15px; }
 .card h3 { font-size: 16px; font-weight: 700; }
 .section-title { font-size: 14px; color: var(--muted); font-weight: 500; padding: 6px 4px 0; }
 .notice { background: var(--accent-soft); color: var(--fg); border-radius: 12px; padding: 10px 14px; font-size: 14px; }
@@ -434,7 +436,7 @@ textarea.input.amt { resize:none; overflow:hidden; line-height:1.6; min-height:4
 
   /* ========================= Config ========================= */
   const CONFIG = {
-    APP_VERSION: '3.5.0',
+    APP_VERSION: '3.6.1',
     APP_NAME: 'لقمه|loqme',
     FILE_NAME: 'loqme',
     STORAGE_KEY: 'loqme:v1',
@@ -2634,7 +2636,7 @@ const ANALYSIS_PROMPT = "## نکته‌ی نسخه‌ی ۲٫۸\nهر عادت م
     },
   };
   function softRefreshPrefs() { try { const a = document.activeElement; if (ui.tab === 'prefs' && !ui.sheet && !(a && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName))) render(); } catch (e) { /* ignore */ } }
-  const ui = { tab: 'today', date: null, today: C.todayISO(), dashCycle: null, openCycle: null, showInactive: false, sheet: null, anTab: 'report', anCmp: 'prev', anHabit: 'all', anDailyHabit: 'all', anCycleHabit: null, anScope: 'cycle', prefTab: null, todayTab: null };
+  const ui = { tab: 'today', date: null, today: C.todayISO(), dashCycle: null, openCycle: null, showInactive: false, sheet: null, anTab: 'overview', anCmp: 'prev', anHabit: 'all', anDailyHabit: 'all', anCycleHabit: null, anScope: 'cycle', prefTab: null, todayTab: null };
   const TABS = [
     ['today', 'امروز'], ['dashboard', 'آمار'], ['habits', 'عادت‌ها'], ['cycles', 'دوره‌ها'], ['prefs', 'تنظیمات'],
   ];
@@ -3697,7 +3699,7 @@ const ANALYSIS_PROMPT = "## نکته‌ی نسخه‌ی ۲٫۸\nهر عادت م
     const hid = ui.anHabit === 'all' ? null : ui.anHabit;
     const set = C.curveSet(S, cyc, hid, today);
     const d = anSummaryData(cyc, today, hid, set);
-    const out = [smartCard(cyc, d, hid), cmpCard(cyc, d, set, hid), curveChart(set, hid), strengthCard(d, hid), riskCard(d), recordsCard(today)];
+    const out = [smartCard(cyc, d, hid), cmpCard(cyc, d, set, hid), curveChart(set, hid), riskCard(d), strengthCard(d, hid), recordsCard(today)];
     const rb = reportBody(cyc, today);
     const kar = h('details', { class: 'card stack fold', id: 'report-fold' }, h('summary', {}, 'کارنامه‌ی امتیاز (جزئیات)'));
     rb.forEach((el) => kar.append(el));
@@ -3722,14 +3724,20 @@ const ANALYSIS_PROMPT = "## نکته‌ی نسخه‌ی ۲٫۸\nهر عادت م
         h('select', { class: 'input', id: 'an-cycle', onchange: (e) => { ui.dashCycle = e.target.value; render(); } },
           sorted.map((c) => h('option', { value: c.id, selected: c.id === cyc.id }, 'دوره ' + fa(c.number) + ' · ' + CFG.CYCLE_STATUS[c.status])))));
     }
-    const AN_TABS = [['report', 'خلاصه'], ['ten', '۱۰ روزه'], ['habits', 'عادت‌ها'], ['patterns', 'الگوها'], ['warnings', 'هشدارها']];
+    const AN_TABS = [['overview', 'نمای کلی'], ['habits', 'عادت‌ها'], ['patterns', 'الگوها'], ['records', 'سوابق']];
+    const OLD_AN = { report: 'overview', ten: 'records', warnings: 'records' };
+    if (OLD_AN[ui.anTab]) ui.anTab = OLD_AN[ui.anTab];
+    if (!AN_TABS.some((t) => t[0] === ui.anTab)) ui.anTab = 'overview';
     root.append(h('div', { class: 'row seg', role: 'tablist' }, AN_TABS.map((t) =>
       h('button', { class: 'btn sm' + (ui.anTab === t[0] ? ' primary' : ''), type: 'button', role: 'tab', 'aria-selected': ui.anTab === t[0] ? 'true' : 'false', 'data-antab': t[0], onclick: () => { ui.anTab = t[0]; render(); } }, t[1]))));
-    if (ui.anTab !== 'ten' && ui.anTab !== 'habits' && ui.anTab !== 'patterns' && ui.anTab !== 'warnings') ui.anTab = 'report';
-    if (ui.anTab === 'report') { anSummary(cyc, today).forEach((el) => root.append(el)); return root; }
-    if (ui.anTab === 'ten') { tenView(cyc, today).forEach((el) => root.append(el)); return root; }
-    if (ui.anTab === 'warnings') { root.append(warningsCard(cyc, today)); anWarns(today).forEach((el) => root.append(el)); return root; }
+    if (ui.anTab === 'overview') { anSummary(cyc, today).forEach((el) => root.append(el)); return root; }
+    if (ui.anTab === 'records') {
+      root.append(warningsCard(cyc, today)); anWarns(today).forEach((el) => root.append(el));
+      tenView(cyc, today).forEach((el) => root.append(el));
+      return root;
+    }
     if (ui.anTab === 'habits') { anHabits(cyc, today).forEach((el) => root.append(el)); const cs = chainStatsCard(cyc, today); if (cs) root.append(cs); return root; }
+    // الگوها: نمودار امتیاز روزانه، سپس فیلتر و الگوهای هفتگی
     anCompare(today, cyc).forEach((el) => root.append(el));
 
     // فیلترها
@@ -3737,7 +3745,7 @@ const ANALYSIS_PROMPT = "## نکته‌ی نسخه‌ی ۲٫۸\nهر عادت م
     if (ui.anHabit !== 'all' && !habits.some((x) => x.id === ui.anHabit)) ui.anHabit = 'all';
     const hid = ui.anHabit === 'all' ? null : ui.anHabit;
     const cycles = ui.anScope === 'all' ? S.cycles.filter((c) => c.status !== 'CANCELED') : [cyc];
-    root.append(h('section', { class: 'card stack' },
+    root.append(h('section', { class: 'card stack an-sticky', id: 'an-filter' },
       h('h2', {}, 'روند و الگو'),
       h('div', { class: 'grid2' },
         field('عادت', h('select', { class: 'input', id: 'an-habit', onchange: (e) => { ui.anHabit = e.target.value; render(); } },
@@ -3846,21 +3854,20 @@ const ANALYSIS_PROMPT = "## نکته‌ی نسخه‌ی ۲٫۸\nهر عادت م
   function anCompare(today, cyc) {
     const list = C.cycleComparison(S, today);
     const out = [];
-    if (cyc) out.push(dailyScoreCard(cyc, today));
     // امتیاز یک عادت در همه‌ی دوره‌ها: دوره‌ی بدون داده خالی می‌ماند، نه صفر
     const names = []; list.forEach((x) => x.habits.forEach((hb) => { if (!names.some((n) => n.id === hb.habitId)) names.push({ id: hb.habitId, name: hb.name }); }));
-    const kids = [h('h2', {}, 'مقایسه دوره‌ها')];
+    const kids = [h('h2', {}, 'روند امتیاز دوره‌ها')];
     if (!list.length || !names.length) { kids.push(h('p', { class: 'small muted' }, 'داده‌ای نیست.')); }
     else {
-      if (!names.some((x) => x.id === ui.anCycleHabit)) ui.anCycleHabit = names[0].id;
+      if (ui.anCycleHabit !== 'all' && !names.some((x) => x.id === ui.anCycleHabit)) ui.anCycleHabit = 'all';
       const hid = ui.anCycleHabit;
-      const hn = names.find((x) => x.id === hid).name;
+      const hn = hid === 'all' ? 'همه عادت‌ها' : names.find((x) => x.id === hid).name;
       kids.push(h('div', { class: 'field' }, h('label', { for: 'cycle-habit' }, 'عادت'),
-        h('select', { class: 'input', id: 'cycle-habit', onchange: (e) => { ui.anCycleHabit = e.target.value; render(); } }, names.map((x) => h('option', { value: x.id, selected: hid === x.id }, x.name)))));
-      const points = list.map((x) => { const f = x.habits.find((q) => q.habitId === hid); return { x: x.number, y: f && f.pct !== null && f.pct !== undefined ? f.pct * 100 : null, label: 'دوره ' + fa(x.number) }; });
-      const title = 'امتیاز «' + hn + '» در دوره‌ها';
+        h('select', { class: 'input', id: 'cycle-habit', onchange: (e) => { ui.anCycleHabit = e.target.value; render(); } }, [h('option', { value: 'all', selected: hid === 'all' }, 'همه عادت‌ها')].concat(names.map((x) => h('option', { value: x.id, selected: hid === x.id }, x.name))))));
+      const points = list.map((x) => { if (hid === 'all') return { x: x.number, y: x.pct !== null && x.pct !== undefined ? x.pct * 100 : null, label: 'دوره ' + fa(x.number) }; const f = x.habits.find((q) => q.habitId === hid); return { x: x.number, y: f && f.pct !== null && f.pct !== undefined ? f.pct * 100 : null, label: 'دوره ' + fa(x.number) }; });
+      const title = hid === 'all' ? 'امتیاز دوره‌ها · همه عادت‌ها' : 'امتیاز «' + hn + '» در دوره‌ها';
       const ch = lineChart({ points: points, lo: 0, hi: 100, aria: title, fmt: (v) => fa(Math.round(v)) + ' از ۱۰۰' });
-      kids.push(h('p', { class: 'small muted' }, 'امتیاز این عادت در هر دوره. دوره‌ای که این عادت در آن نبوده یا امتیازی ندارد، خالی می‌ماند.'), h('div', { class: 'tiny muted', id: 'cycle-chart-title' }, title), ch.svg, ch.read);
+      kids.push(h('p', { class: 'small muted' }, 'امتیاز هر دوره (محور افقی: شماره‌ی دوره). دوره‌ای که داده یا آن عادت را نداشته، خالی می‌ماند.'), h('div', { class: 'tiny muted', id: 'cycle-chart-title' }, title), ch.svg, ch.read);
     }
     out.push(h('section', { class: 'card stack', id: 'compare-chart' }, kids));
     return out;
@@ -3948,7 +3955,7 @@ const ANALYSIS_PROMPT = "## نکته‌ی نسخه‌ی ۲٫۸\nهر عادت م
     if (!pend.length) return null;
     return { id: 'analysis', short: pend.length > 1 ? fa(pend.length) + ' تحلیل' : 'تحلیل ۱۰ روزه', tone: '', btn: 'رفتن به تحلیل',
       text: (pend.length > 1 ? 'چند تحلیل ۱۰ روزه آماده است' : blockName(pend[0].block) + ' آماده است') + '؛ برای هر عادت حداقل ' + fa(analysisSeconds()) + ' ثانیه شمارش دارد (با هر هشدار ' + fa(CFG.ANALYSIS_EXTRA_SECONDS) + ' ثانیه بیشتر) و امتیاز دارد.',
-      go: () => { ui.tab = 'analysis'; ui.anTab = 'ten'; ui.dashCycle = cyc.id; render(); } };
+      go: () => { ui.tab = 'analysis'; ui.anTab = 'records'; ui.dashCycle = cyc.id; render(); } };
   }
   // یک کارت جمع‌وجور برای همه‌ی کارهای باز؛ با لمس باز و بسته می‌شود
   function tasksCard(tasks) {
@@ -5391,6 +5398,16 @@ const ANALYSIS_PROMPT = "## نکته‌ی نسخه‌ی ۲٫۸\nهر عادت م
       'نمودار تازه‌ی «روند امتیاز روزانه» برای دوره‌ی جاری اضافه شد؛ می‌توانی همه‌ی عادت‌ها یا یک عادت را ببینی.',
       'نمودار «مقایسه دوره‌ها» حالا خطی است و امتیاز یک عادت را در همه‌ی دوره‌ها نشان می‌دهد. جدول «عادت × دوره» و گزینه‌ی «دوره‌ی جاری» در مقایسه برداشته شد.',
       'در پنجره‌ی پیش از به‌روزرسانی، دکمه‌های پشتیبان و به‌روزرسانی کنار هم آمدند و دیگر زیر نوار «نسخه‌ی جدید» نمی‌افتند.',
+    ] },
+    { v: '3.6.0', items: [
+      'صفحه‌ی «آمار و تحلیل» دوباره طراحی شد و حالا چهار بخش دارد: نمای کلی، عادت‌ها، الگوها و سوابق.',
+      'بخش‌های «۱۰ روزه» و «هشدارها» داخل «سوابق» آمدند و مقایسه‌ی دوره‌ها هم همان‌جاست.',
+      'نمودار امتیاز روزانه به بخش «الگوها» رفت و اطلاعات تکراری حذف شد.',
+      'محاسبه‌ها و داده‌های تو هیچ تغییری نکرده است.',
+    ] },
+    { v: '3.6.1', items: [
+      'در «الگوها»، نمودار «روند امتیاز روزانه» جایش را به «روند امتیاز دوره‌ها» داد: محور افقی شماره‌ی دوره و محور عمودی امتیاز دوره، با انتخاب همه‌ی عادت‌ها یا یک عادت.',
+      'کارت «روند و الگو» (انتخاب عادت و بازه) هنگام اسکرول بالای صفحه می‌چسبد تا برای نمودارهای پایین‌تر هم در دسترس باشد.',
     ] },
   ];
   // شماره‌ی قدیم نسخه‌هایی که بعداً به ۳ تغییر کردند
