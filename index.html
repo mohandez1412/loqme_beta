@@ -289,6 +289,8 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; justif
 svg.curve{width:100%;height:auto;direction:ltr;display:block}svg.curve .grid{stroke:var(--line);stroke-width:1}svg.curve .ax{fill:var(--muted);font-size:10px;font-family:inherit}
 .ln{fill:none;stroke-linecap:round;stroke-linejoin:round}.ln.cur{stroke:var(--accent);stroke-width:3}.ln.prev{stroke:var(--s-emerg);stroke-width:2.2;stroke-dasharray:7 4}.ln.avg{stroke:var(--muted);stroke-width:2;stroke-dasharray:2 4}
 svg.curve .mk{stroke:var(--muted);stroke-width:1;stroke-dasharray:3 3}.dot.cur{fill:var(--accent)}.dot.prev{fill:var(--s-emerg)}.dot.avg{fill:var(--muted)}
+.lread{min-height:1.4em}svg.lchart{max-width:100%}.dot.hl{stroke:var(--card,#fff);stroke-width:2}
+.winfo{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;min-width:26px;border-radius:50%;border:1px solid currentColor;background:transparent;color:inherit;font:700 .8rem/1 inherit;cursor:pointer;padding:0}.winfo-tip{font-size:.8rem;margin:4px 0 0;padding:8px 10px;border-radius:10px;background:var(--card,#fff);color:var(--text,#222);border:1px solid var(--line)}
 .legend{gap:10px 14px;font-size:.78rem}.lg{display:inline-flex;align-items:center;gap:6px}
 #curve-day{width:100%;accent-color:var(--accent)}
 
@@ -432,7 +434,7 @@ textarea.input.amt { resize:none; overflow:hidden; line-height:1.6; min-height:4
 
   /* ========================= Config ========================= */
   const CONFIG = {
-    APP_VERSION: '3.4.2',
+    APP_VERSION: '3.5.0',
     APP_NAME: 'لقمه|loqme',
     FILE_NAME: 'loqme',
     STORAGE_KEY: 'loqme:v1',
@@ -2559,7 +2561,7 @@ const ANALYSIS_PROMPT = "## نکته‌ی نسخه‌ی ۲٫۸\nهر عادت م
       const arr = this.list();
       const last = arr[arr.length - 1];
       if (last && last.json === json) return;
-      arr.push({ at: new Date().toISOString(), reason: reason, summary: C.summarize(S), json: json });
+      arr.push({ at: new Date().toISOString(), reason: reason, summary: C.summarize(S), json: json, lib: userLib || null });
       while (arr.length > this.MAX) arr.shift();
       this.write(arr);
     },
@@ -2605,7 +2607,7 @@ const ANALYSIS_PROMPT = "## نکته‌ی نسخه‌ی ۲٫۸\nهر عادت م
         if (!S.habits.length && !S.cycles.length && !S.logs.length) return;
         const day = C.todayISO(); const had = this.items.some((x) => x.day === day);
         if (had && !force) return;
-        const entry = { day: day, at: new Date().toISOString(), summary: C.summarize(S), json: JSON.stringify(S) };
+        const entry = { day: day, at: new Date().toISOString(), summary: C.summarize(S), json: JSON.stringify(S), lib: userLib || null };
         const db = await this.open();
         await new Promise((res, rej) => {
           const tx = db.transaction(this.ST, 'readwrite'); const st = tx.objectStore(this.ST);
@@ -2632,7 +2634,7 @@ const ANALYSIS_PROMPT = "## نکته‌ی نسخه‌ی ۲٫۸\nهر عادت م
     },
   };
   function softRefreshPrefs() { try { const a = document.activeElement; if (ui.tab === 'prefs' && !ui.sheet && !(a && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName))) render(); } catch (e) { /* ignore */ } }
-  const ui = { tab: 'today', date: null, today: C.todayISO(), dashCycle: null, openCycle: null, showInactive: false, sheet: null, anTab: 'report', anCmp: 'prev', anHabit: 'all', anScope: 'cycle', prefTab: null, todayTab: null };
+  const ui = { tab: 'today', date: null, today: C.todayISO(), dashCycle: null, openCycle: null, showInactive: false, sheet: null, anTab: 'report', anCmp: 'prev', anHabit: 'all', anDailyHabit: 'all', anCycleHabit: null, anScope: 'cycle', prefTab: null, todayTab: null };
   const TABS = [
     ['today', 'امروز'], ['dashboard', 'آمار'], ['habits', 'عادت‌ها'], ['cycles', 'دوره‌ها'], ['prefs', 'تنظیمات'],
   ];
@@ -2707,6 +2709,7 @@ const ANALYSIS_PROMPT = "## نکته‌ی نسخه‌ی ۲٫۸\nهر عادت م
     if (typeof sheetCleanup === 'function') { try { sheetCleanup(); } catch (e) { /* ignore */ } sheetCleanup = null; }
     if (ui.sheet) { ui.sheet.remove(); ui.sheet = null; }
     document.body.classList.remove('sheet-open');
+    const upb = document.getElementById('pwa-update'); if (upb) upb.style.display = '';
   }
   function openSheet(title, build) {
     closeSheet();
@@ -2800,7 +2803,7 @@ const ANALYSIS_PROMPT = "## نکته‌ی نسخه‌ی ۲٫۸\nهر عادت م
   }
   // ارسال پشتیبان با برگه‌ی اشتراک‌گذاری گوشی (مثلاً به پیام‌های ذخیره‌شده‌ی بله یا ایتا)؛ در نبودش ذخیره‌ی عادی
   async function shareBackup() {
-    const text = C.exportJSON(S); const name = fileName('backup', 'json');
+    const text = appBackupText(); const name = fileName('backup', 'json');
     try {
       const f = new File([text], name, { type: 'application/json' });
       if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: CFG.APP_NAME + ' - پشتیبان' }); markBackup(); toast('پشتیبان فرستاده شد'); return; }
@@ -3546,7 +3549,7 @@ const ANALYSIS_PROMPT = "## نکته‌ی نسخه‌ی ۲٫۸\nهر عادت م
   function cmpCard(cyc, d, set, hid) {
     const c = d.cmp;
     const habits = cyc.goals.map((g) => ({ id: g.habitId, name: g.name }));
-    const modes = [['cur', 'دوره‌ی جاری'], ['prev', 'در برابر دوره‌ی قبل'], ['all', 'همه‌ی دوره‌ها']];
+    const modes = [['prev', 'در برابر دوره‌ی قبل'], ['all', 'همه‌ی دوره‌ها']];
     if (!modes.some((m) => m[0] === ui.anCmp)) ui.anCmp = 'prev';
     const bar = h('div', { class: 'row seg', role: 'tablist', id: 'cmp-bar', style: 'flex-wrap:wrap' }, modes.map((m) => h('button', { class: 'btn sm' + (ui.anCmp === m[0] ? ' primary' : ''), type: 'button', role: 'tab', 'aria-selected': ui.anCmp === m[0] ? 'true' : 'false', 'data-cmp': m[0], onclick: () => { ui.anCmp = m[0]; render(); } }, m[1])));
     const sel = h('select', { class: 'input', id: 'an-habit', onchange: (e) => { ui.anHabit = e.target.value; render(); } },
@@ -3557,10 +3560,7 @@ const ANALYSIS_PROMPT = "## نکته‌ی نسخه‌ی ۲٫۸\nهر عادت م
     const cell = (o, k) => (o ? (k === 'pct' ? pct100(o[k]) : fmtN(o[k])) : '—');
     const head = (cols) => h('thead', {}, h('tr', {}, h('th', {}, 'تا روز ' + fa(c.day)), cols.map((x) => h('th', {}, x))));
     let table = null;
-    if (ui.anCmp === 'cur') {
-      table = h('table', { class: 'grid-table' }, head(['دوره‌ی جاری']), h('tbody', {}, rows.map((r) => h('tr', {}, h('th', {}, r[0]), h('td', { class: 'tabular' }, cell(c.current, r[1]))))));
-      if (d.proj) out.push(h('div', { class: 'notice' }, 'پیش‌بینی ساده‌ی پایان دوره: ', h('b', {}, pct100(d.proj.final)), ' (بر پایه‌ی ۷ روز اخیر؛ ' + fa(d.proj.remaining) + ' روز مانده).'));
-    } else if (ui.anCmp === 'prev') {
+    if (ui.anCmp === 'prev') {
       if (!c.previous) out.push(h('p', { class: 'small muted' }, hid ? 'این عادت در دوره‌ی قبل نبوده یا دوره‌ی قبلی وجود ندارد.' : 'دوره‌ی قبلی وجود ندارد.'));
       else table = h('table', { class: 'grid-table' }, head(['جاری', 'قبلی', 'تغییر']), h('tbody', {}, rows.map((r) => h('tr', {}, h('th', {}, r[0]), h('td', { class: 'tabular' }, cell(c.current, r[1])), h('td', { class: 'tabular' }, cell(c.previous, r[1])), h('td', {}, deltaTag(c.current[r[1]], c.previous[r[1]], r[2], r[1] === 'pct'))))));
       if (c.previous && c.previousFull && c.previous.pct !== c.previousFull.pct) out.push(h('p', { class: 'tiny muted' }, 'ستون «قبلی» = دوره ' + fa(set.previous.number) + ' تا همین روز. کل آن دوره: ' + pct100(c.previousFull.pct) + ' با ' + fa(c.previousFull.special) + ' ویژه، ' + fa(c.previousFull.emergency) + ' اضطراری و ' + fa(c.previousFull.failed) + ' شکست.'));
@@ -3730,7 +3730,7 @@ const ANALYSIS_PROMPT = "## نکته‌ی نسخه‌ی ۲٫۸\nهر عادت م
     if (ui.anTab === 'ten') { tenView(cyc, today).forEach((el) => root.append(el)); return root; }
     if (ui.anTab === 'warnings') { root.append(warningsCard(cyc, today)); anWarns(today).forEach((el) => root.append(el)); return root; }
     if (ui.anTab === 'habits') { anHabits(cyc, today).forEach((el) => root.append(el)); const cs = chainStatsCard(cyc, today); if (cs) root.append(cs); return root; }
-    anCompare(today).forEach((el) => root.append(el));
+    anCompare(today, cyc).forEach((el) => root.append(el));
 
     // فیلترها
     const habits = cyc.goals.map((g) => ({ id: g.habitId, name: g.name }));
@@ -3776,16 +3776,93 @@ const ANALYSIS_PROMPT = "## نکته‌ی نسخه‌ی ۲٫۸\nهر عادت م
     return root;
   }
 
-  function anCompare(today) {
+  // نمودار خطی عمومی: نقطه‌های بدون داده (y=null) خالی می‌مانند و به صفر تبدیل نمی‌شوند
+  function lineChart(o) {
+    const W = 340, H = 200, pl = 34, pr = 12, pt = 14, pb = 28, pw = W - pl - pr, ph = H - pt - pb;
+    const pts = o.points, n = pts.length;
+    const vals = pts.map((p) => p.y).filter((v) => v !== null && v !== undefined);
+    let lo = o.lo !== undefined ? o.lo : (vals.length ? Math.min(0, Math.min.apply(null, vals)) : 0);
+    let hi = o.hi !== undefined ? o.hi : (vals.length ? Math.max.apply(null, vals) : 1);
+    if (hi - lo < 1) hi = lo + 1;
+    const X = (i) => W - pr - (n <= 1 ? pw / 2 : (i / (n - 1)) * pw);
+    const Y = (v) => pt + (1 - (v - lo) / (hi - lo)) * ph;
+    const svg = svgEl('svg', { viewBox: '0 0 ' + W + ' ' + H, class: 'curve lchart', role: 'img', 'aria-label': o.aria, style: 'touch-action:pan-y' });
+    [lo, (lo + hi) / 2, hi].forEach((v) => {
+      svg.appendChild(svgEl('line', { x1: pl, x2: W - pr, y1: Y(v), y2: Y(v), class: 'grid' }));
+      const t = svgEl('text', { x: pl - 5, y: Y(v) + 4, 'text-anchor': 'end', class: 'ax' }); t.textContent = fa(Math.round(v)); svg.appendChild(t);
+    });
+    const step = Math.max(1, Math.ceil(n / 8));
+    pts.forEach((p, i) => { if (i % step === 0 || i === n - 1) { const t = svgEl('text', { x: X(i), y: H - 8, 'text-anchor': 'middle', class: 'ax' }); t.textContent = fa(p.x); svg.appendChild(t); } });
+    let d = '', pen = false;
+    pts.forEach((p, i) => { if (p.y === null || p.y === undefined) { pen = false; return; } d += (pen ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(p.y).toFixed(1) + ' '; pen = true; });
+    svg.appendChild(svgEl('path', { d: d, class: 'ln cur' }));
+    const dotR = n > 45 ? 2 : 3.2;
+    pts.forEach((p, i) => { if (p.y !== null && p.y !== undefined) svg.appendChild(svgEl('circle', { cx: X(i), cy: Y(p.y), r: dotR, class: 'dot cur', 'data-i': String(i) })); });
+    const mk = svgEl('line', { x1: 0, x2: 0, y1: pt, y2: pt + ph, class: 'mk', visibility: 'hidden' }); svg.appendChild(mk);
+    const hl = svgEl('circle', { r: 5.5, class: 'dot cur hl', visibility: 'hidden' }); svg.appendChild(hl);
+    const read = h('div', { class: 'small lread', 'aria-live': 'polite' }, o.hint || 'برای دیدن عدد، روی نمودار بزن.');
+    const show = (i) => {
+      const p = pts[i]; if (!p) return;
+      mk.setAttribute('x1', X(i)); mk.setAttribute('x2', X(i)); mk.setAttribute('visibility', 'visible');
+      if (p.y === null || p.y === undefined) hl.setAttribute('visibility', 'hidden'); else { hl.setAttribute('cx', X(i)); hl.setAttribute('cy', Y(p.y)); hl.setAttribute('visibility', 'visible'); }
+      read.replaceChildren(h('b', {}, p.label + ':  '), p.y === null || p.y === undefined ? 'بدون داده' : o.fmt(p.y));
+    };
+    const pick = (e) => {
+      if (!n) return;
+      const r = svg.getBoundingClientRect(); if (!r.width) return;
+      const vx = (e.clientX - r.left) / r.width * W;
+      let best = 0, bd = 1e9; pts.forEach((p, i) => { const dd = Math.abs(X(i) - vx); if (dd < bd) { bd = dd; best = i; } });
+      show(best);
+    };
+    svg.addEventListener('pointerdown', pick); svg.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse' || e.buttons) pick(e); });
+    svg.addEventListener('click', pick);
+    return { svg: svg, read: read, show: show };
+  }
+  // روند امتیاز روزانه‌ی عادت‌ها در دوره‌ی جاری: امتیاز کسب‌شده‌ی هر روز (از ثبت‌های واقعی)
+  function dailyScoreCard(cyc, today) {
+    const sc = C.cycleScore(S, cyc, today);
+    const habits = sc.rows.map((r) => ({ id: r.habitId, name: r.name }));
+    if (!habits.some((x) => x.id === ui.anDailyHabit) && ui.anDailyHabit !== 'all') ui.anDailyHabit = 'all';
+    const hid = ui.anDailyHabit;
+    const sel = h('div', { class: 'field' }, h('label', { for: 'daily-habit' }, 'عادت'),
+      h('select', { class: 'input', id: 'daily-habit', onchange: (e) => { ui.anDailyHabit = e.target.value; render(); } },
+        [h('option', { value: 'all', selected: hid === 'all' }, 'همه عادت‌ها')].concat(habits.map((x) => h('option', { value: x.id, selected: hid === x.id }, x.name)))));
+    const rows = sc.rows.filter((r) => hid === 'all' || r.habitId === hid);
+    const nDays = rows.reduce((a, r) => Math.max(a, r.days.length), 0);
+    const points = [];
+    for (let i = 0; i < nDays; i++) {
+      const ds = rows.filter((r) => i < r.days.length).map((r) => r.days[i]);
+      points.push({ x: i + 1, y: ds.length ? ds.reduce((a, d) => a + d.earned, 0) : null, label: 'روز ' + fa(i + 1) + (ds[0] ? ' · ' + C.formatJalali(ds[0].date) : '') });
+    }
+    const title = 'روند امتیاز روزانه' + (hid === 'all' ? ' · همه عادت‌ها' : ' · ' + (habits.find((x) => x.id === hid) || {}).name);
+    const kids = [h('h2', {}, 'روند امتیاز روزانه'), sel, h('p', { class: 'small muted' }, 'امتیازی که هر روزِ دوره‌ی ' + fa(cyc.number) + ' از ثبت‌هایت گرفته‌ای. «همه عادت‌ها» جمع امتیاز روزانه‌ی عادت‌هاست.')];
+    if (!points.length) kids.push(h('p', { class: 'small muted' }, 'هنوز داده‌ای نیست.'));
+    else {
+      const ch = lineChart({ points: points, aria: title, fmt: (v) => fa(Math.round(v * 10) / 10) + ' امتیاز' });
+      kids.push(h('div', { class: 'tiny muted' }, title), ch.svg, ch.read);
+    }
+    return h('section', { class: 'card stack', id: 'daily-chart' }, kids);
+  }
+  function anCompare(today, cyc) {
     const list = C.cycleComparison(S, today);
     const out = [];
-    const bc = barChart(list.map((x) => ({ label: 'دوره ' + fa(x.number), pct: x.pct, sub: x.delta === null ? '' : (x.delta >= 0 ? '+' : '−') + fa(Math.abs(Math.round(x.delta * 100))) })), 'مقایسه دوره‌ها', true);
-    out.push(h('section', { class: 'card stack', id: 'compare-chart' }, h('h2', {}, 'مقایسه دوره‌ها'), h('p', { class: 'small muted' }, 'امتیاز هر دوره و تغییر نسبت به قبل. اگر ستون‌ها بالا می‌روند، پیشرفت می‌کنی.'), list.length ? bc.chart : h('p', { class: 'small muted' }, 'داده‌ای نیست.')));
+    if (cyc) out.push(dailyScoreCard(cyc, today));
+    // امتیاز یک عادت در همه‌ی دوره‌ها: دوره‌ی بدون داده خالی می‌ماند، نه صفر
     const names = []; list.forEach((x) => x.habits.forEach((hb) => { if (!names.some((n) => n.id === hb.habitId)) names.push({ id: hb.habitId, name: hb.name }); }));
-    out.push(fold(h('section', { class: 'card stack', id: 'compare-table' }, h('h2', {}, 'عادت × دوره'),
-      h('div', { class: 'grid-wrap' }, h('table', { class: 'grid-table' },
-        h('thead', {}, h('tr', {}, h('th', {}, 'عادت'), list.map((x) => h('th', {}, fa(x.number))))),
-        h('tbody', {}, names.map((n) => h('tr', {}, h('th', {}, n.name), list.map((x) => { const f = x.habits.find((q) => q.habitId === n.id); return h('td', { class: 'tabular' }, f ? pct100(f.pct) : '—'); }))))))), 'جدول عادت × دوره — نمایش جزئیات'));
+    const kids = [h('h2', {}, 'مقایسه دوره‌ها')];
+    if (!list.length || !names.length) { kids.push(h('p', { class: 'small muted' }, 'داده‌ای نیست.')); }
+    else {
+      if (!names.some((x) => x.id === ui.anCycleHabit)) ui.anCycleHabit = names[0].id;
+      const hid = ui.anCycleHabit;
+      const hn = names.find((x) => x.id === hid).name;
+      kids.push(h('div', { class: 'field' }, h('label', { for: 'cycle-habit' }, 'عادت'),
+        h('select', { class: 'input', id: 'cycle-habit', onchange: (e) => { ui.anCycleHabit = e.target.value; render(); } }, names.map((x) => h('option', { value: x.id, selected: hid === x.id }, x.name)))));
+      const points = list.map((x) => { const f = x.habits.find((q) => q.habitId === hid); return { x: x.number, y: f && f.pct !== null && f.pct !== undefined ? f.pct * 100 : null, label: 'دوره ' + fa(x.number) }; });
+      const title = 'امتیاز «' + hn + '» در دوره‌ها';
+      const ch = lineChart({ points: points, lo: 0, hi: 100, aria: title, fmt: (v) => fa(Math.round(v)) + ' از ۱۰۰' });
+      kids.push(h('p', { class: 'small muted' }, 'امتیاز این عادت در هر دوره. دوره‌ای که این عادت در آن نبوده یا امتیازی ندارد، خالی می‌ماند.'), h('div', { class: 'tiny muted', id: 'cycle-chart-title' }, title), ch.svg, ch.read);
+    }
+    out.push(h('section', { class: 'card stack', id: 'compare-chart' }, kids));
     return out;
   }
   function chainStatsCard(cyc, today) {
@@ -3828,12 +3905,26 @@ const ANALYSIS_PROMPT = "## نکته‌ی نسخه‌ی ۲٫۸\nهر عادت م
     const wh = C.warningsHistory(S, today);
     const out = [h('section', { class: 'card stack', id: 'warn-history' }, h('h2', {}, 'تاریخچه هشدارها'))];
     wh.cycles.forEach((c) => out[0].append(h('div', { class: 'stack', style: 'gap:6px' }, h('b', {}, 'دوره ' + fa(c.number)),
-      c.items.length ? c.items.map((w) => h('div', { class: 'alert-row ' + w.level }, h('b', {}, '⚠ ' + w.title + ' · ' + w.name), h('span', { class: 'small muted' }, w.level === 'red' ? 'بخشی از امتیاز از دست رفت' : 'فقط هشدار'))) : h('p', { class: 'small muted' }, 'بدون هشدار'))));
+      c.items.length ? c.items.map((w) => warnRow({ level: w.level }, '⚠ ' + w.title + ' · ' + w.name, h('span', { class: 'small muted' }, w.level === 'red' ? 'بخشی از امتیاز از دست رفت' : 'فقط هشدار'))) : h('p', { class: 'small muted' }, 'بدون هشدار'))));
     out.push(h('section', { class: 'card stack', id: 'warn-habits' }, h('h2', {}, 'عادت‌هایی که بیشتر هشدار می‌گیرند'),
       wh.byHabit.length ? wh.byHabit.map((o) => h('div', { class: 'row small', style: 'justify-content:space-between' }, h('span', {}, o.name + ' (' + fa(o.red) + ' قرمز + ' + fa(o.yellow) + ' زرد)'), h('b', { class: 'tabular' }, fa(o.red + o.yellow) + ' هشدار'))) : h('p', { class: 'small muted' }, 'هنوز هشداری ثبت نشده.')));
     return out;
   }
 
+  // نشانک ⓘ کنار هشدار؛ با لمس یا کلیک توضیح کوتاه باز و بسته می‌شود
+  function warnInfo(level) {
+    const early = level === 'yellow';
+    const txt = early ? 'لقمه‌های ویژه و اضطراری زودهنگام' : 'لقمه‌های ویژه و اضطراری بیش از حد';
+    const tip = h('p', { class: 'winfo-tip', hidden: true, role: 'note' }, txt);
+    const b = h('button', { class: 'winfo', type: 'button', 'aria-label': 'توضیح هشدار', 'aria-expanded': 'false', 'data-winfo': level, onclick: (e) => { e.preventDefault(); e.stopPropagation(); tip.hidden = !tip.hidden; b.setAttribute('aria-expanded', tip.hidden ? 'false' : 'true'); } }, 'ⓘ');
+    return { b: b, tip: tip };
+  }
+  function warnRow(w, titleText, sub) {
+    const wi = warnInfo(w.level);
+    return h('div', { class: 'alert-row ' + w.level, role: w.level === 'red' ? 'alert' : null },
+      h('div', { class: 'row', style: 'justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:nowrap' }, h('b', { style: 'min-width:0;overflow-wrap:anywhere' }, titleText), wi.b),
+      sub, wi.tip);
+  }
   // هشدارها: زرد = زودهنگام، قرمز = بیش از حد. رنگ همراه عنوان و نشان ⚠ است.
   function warningsCard(cyc, today) {
     const ws = C.cycleWarnings(S, cyc, today);
@@ -3848,9 +3939,7 @@ const ANALYSIS_PROMPT = "## نکته‌ی نسخه‌ی ۲٫۸\nهر عادت م
     };
     return h('section', { class: 'card stack', id: 'warnings' },
       h('h2', {}, 'هشدارها'),
-      ws.map((w) => h('div', { class: 'alert-row ' + w.level, role: w.level === 'red' ? 'alert' : null },
-        h('b', {}, '⚠ ' + w.title + ' · ' + w.name),
-        h('span', { class: 'small' }, note(w)))));
+      ws.map((w) => warnRow(w, '⚠ ' + w.title + ' · ' + w.name, h('span', { class: 'small' }, note(w)))));
   }
 
   function analysisTask(cyc, today) {
@@ -4477,6 +4566,9 @@ const ANALYSIS_PROMPT = "## نکته‌ی نسخه‌ی ۲٫۸\nهر عادت م
   };
   let userLib = Lib.get();
   function lib() { return userLib || emptyTable(); }
+  // متن پشتیبان اصلی: داده‌ها + جدول الف
+  function appBackupText() { const o = JSON.parse(C.exportJSON(S)); if (userLib) o.library = userLib; return JSON.stringify(o, null, 1); }
+  function restoreLib(l) { if (!l) return; try { const n = libNorm(l); Lib.set(n); userLib = n; } catch (e) { /* ignore */ } }
   function libSave(v) { const n = libNorm(v); Lib.set(n); userLib = n; render(); return n; }
   function libCount(l) { return l.reduce((a, c) => a + c.items.length, 0); }
   function libMerge(base, inc) {
@@ -4641,13 +4733,16 @@ const ANALYSIS_PROMPT = "## نکته‌ی نسخه‌ی ۲٫۸\nهر عادت م
       if (!armed) { armed = true; resetBtn.textContent = 'تأیید خالی کردن'; resetBtn.classList.add('danger', 'solid'); return; }
       Lib.set(null); userLib = null; render(); toast('جدول الف خالی شد');
     }) }, 'خالی کردن جدول الف');
-    return h('section', { class: 'card stack', id: 'lib-card' }, h('h2', {}, 'جدول الف'),
-      h('p', { class: 'small muted' }, 'عادت‌هایی که می‌خواهی خودت تغییر بدهی یا بسازی. ' + fa(lib().length) + ' سربرگ · ' + fa(libCount(lib())) + ' مورد. «کتابخانه عادت‌ها» ثابت است و ویرایش نمی‌شود؛ می‌توانی از آن به جدول الف کپی کنی. پشتیبان جدول الف جدا از پشتیبان اصلی است.'),
+    return h('section', { class: 'card stack', id: 'lib-card' },
+      h('h2', {}, 'جدول الف و دلیل‌ها'),
+      cardHead('h3', 'جدول الف', 'عادت‌هایی که می‌خواهی خودت تغییر بدهی یا بسازی. «کتابخانه عادت‌ها» ثابت است و ویرایش نمی‌شود؛ می‌توانی از آن به جدول الف کپی کنی. جدول الف داخل پشتیبان اصلی برنامه هم ذخیره می‌شود.'),
+      h('div', { class: 'small muted' }, fa(lib().length) + ' سربرگ · ' + fa(libCount(lib())) + ' مورد'),
       h('div', { class: 'row', style: 'flex-wrap:wrap' },
         h('button', { class: 'btn', type: 'button', id: 'lib-edit', onclick: openLibEditSheet }, 'ویرایش جدول الف'),
-        h('button', { class: 'btn', type: 'button', id: 'lib-export', onclick: exportLibrary }, 'دریافت پشتیبان جدول الف'),
-        h('button', { class: 'btn', type: 'button', id: 'lib-import', onclick: openLibImportSheet }, 'بارگذاری و به‌روزرسانی'),
-        libCount(lib()) ? resetBtn : null));
+        libCount(lib()) ? resetBtn : null),
+      h('div', { style: 'border-top:1px solid var(--line);padding-top:10px', class: 'stack' },
+        cardHead('h3', 'دلیل‌ها', 'دلیل‌هایی که هنگام ثبت شکست، اضطراری یا ویژه انتخاب می‌کنی.'),
+        h('div', { class: 'row' }, h('button', { class: 'btn', type: 'button', id: 'reasons-edit', onclick: openReasonsEditSheet }, 'ویرایش فهرست دلیل‌ها'))));
   }
 
   function openExtendSheet() {
@@ -4830,6 +4925,33 @@ const ANALYSIS_PROMPT = "## نکته‌ی نسخه‌ی ۲٫۸\nهر عادت م
     });
   }
 
+  // توضیح هر مورد پشت دکمه‌ی «ⓘ» کنار آن
+  function infoBtn(label, onclick) {
+    return h('button', { class: 'info-btn', type: 'button', 'aria-label': 'توضیح ' + label, 'aria-expanded': 'false', onclick: onclick }, 'ⓘ');
+  }
+  function infoField(label, input, hint) {
+    const p = h('span', { class: 'tiny muted info-text', hidden: true }, hint);
+    const b = infoBtn(label, () => { p.hidden = !p.hidden; b.setAttribute('aria-expanded', p.hidden ? 'false' : 'true'); });
+    return h('div', { class: 'field' }, h('div', { class: 'row', style: 'justify-content:space-between;flex-wrap:nowrap' }, h('label', { for: input.id }, label), b), input, p);
+  }
+  // چند فیلد کنار هم با یک جای مشترک برای توضیح
+  function infoGrid(items) {
+    const note = h('p', { class: 'tiny muted info-text', hidden: true }); let open = -1; const bs = [];
+    const cells = items.map((it, i) => {
+      const b = infoBtn(it[0], () => {
+        if (open === i) { open = -1; note.hidden = true; } else { open = i; note.textContent = it[2]; note.hidden = false; }
+        bs.forEach((x, j) => x.setAttribute('aria-expanded', open === j ? 'true' : 'false'));
+      });
+      bs.push(b);
+      return fitLabel(h('div', { class: 'field' }, h('div', { class: 'row', style: 'justify-content:space-between;flex-wrap:nowrap' }, h('label', { for: it[1].id }, it[0]), b), it[1]));
+    });
+    return h('div', { class: 'stack', style: 'gap:6px' }, h('div', { class: 'grid2' }, cells), note);
+  }
+  function cardHead(tag, title, text) {
+    const p = h('p', { class: 'tiny muted info-text', hidden: true }, text);
+    const b = infoBtn(title, () => { p.hidden = !p.hidden; b.setAttribute('aria-expanded', p.hidden ? 'false' : 'true'); });
+    return h('div', { class: 'stack', style: 'gap:4px' }, h('div', { class: 'row', style: 'justify-content:space-between;flex-wrap:nowrap' }, h(tag, {}, title), b), p);
+  }
   function screenPrefs() {
     const root = h('div', { class: 'stack' });
     const base = h('input', { class: 'input', id: 'pf-base', inputmode: 'numeric', value: fa(S.settings.baseDays) });
@@ -4839,10 +4961,10 @@ const ANALYSIS_PROMPT = "## نکته‌ی نسخه‌ی ۲٫۸\nهر عادت م
     const sections = { general: [], look: [], lock: [], data: [], support: [], about: [] };
     sections.general.push(h('section', { class: 'card stack' },
       h('h2', {}, 'دوره‌ها'),
-      h('div', { class: 'grid2' },
-        fitLabel(field('روزهای پایه دوره', base, 'برای دوره‌های بعدی.')),
-        fitLabel(field('شماره دوره سطح کاربلد', pro, 'شماره دوره‌ای که توش روند عادت‌سازی رو یاد گرفتید.'))),
-      field('انتخاب تعداد عادت لازم برای سطح حرفه‌ای', proCount, 'وقتی تعداد عادت‌هایتان به این تعداد وارد شده برسد، سطح حرفه‌ای نرم‌افزار برای شما باز می‌شود.'),
+      infoGrid([
+        ['روزهای پایه دوره', base, 'برای دوره‌های بعدی.'],
+        ['شماره دوره سطح کاربلد', pro, 'شماره دوره‌ای که توش روند عادت‌سازی رو یاد گرفتید.']]),
+      infoField('تعداد عادت لازم برای سطح حرفه‌ای', proCount, 'وقتی تعداد عادت‌هایتان به این تعداد وارد شده برسد، سطح حرفه‌ای نرم‌افزار برای شما باز می‌شود.'),
       h('div', { class: 'notice' }, C.proUnlocked(S)
         ? 'سطح حرفه‌ای باز شده است. با باز شدن آن، «زنجیره عادت» در بخش عادت‌ها فعال می‌شود.'
         : fa(C.activeHabits(S).length) + ' از ' + fa(S.settings.proHabitCount) + ' عادت فعال برای باز شدن سطح حرفه‌ای. قابلیت‌های حالت حرفه‌ای بعداً اضافه می‌شود.'),
@@ -4874,14 +4996,12 @@ const ANALYSIS_PROMPT = "## نکته‌ی نسخه‌ی ۲٫۸\nهر عادت م
       h('button', { class: 'btn primary', type: 'button', id: 'share-backup', onclick: openBackupSheet }, icon('share', 20), 'پشتیبان‌گیری'),
       h('button', { class: 'btn', type: 'button', onclick: openImportSheet }, 'بازیابی از پشتیبان'),
       h('button', { class: 'btn danger', type: 'button', onclick: openResetSheet }, 'حذف همه داده‌ها')));
+    sections.general.push(libraryCard());
     if (S.settings.migrationDone) {
-      sections.general.push(h('section', { class: 'card stack' },
-        h('h2', {}, 'انتقال از دفتر کاغذی'),
-        h('p', { class: 'small muted' }, 'انتقال تمام شده و دکمه‌اش از صفحه دوره‌ها پنهان است. اگر دوره کاغذی دیگری مانده، دوباره بازش کن.'),
+      sections.general.push(h('section', { class: 'card stack', id: 'migration-card' },
+        cardHead('h2', 'انتقال از دفتر کاغذی', 'انتقال تمام شده و دکمه‌اش از صفحه دوره‌ها پنهان است. اگر دوره کاغذی دیگری مانده، دوباره بازش کن.'),
         h('button', { class: 'btn', type: 'button', id: 'migrate-reopen', onclick: () => { S.settings.migrationDone = false; commit(); toast('حالت انتقال باز شد'); } }, 'باز کردن دوباره حالت انتقال')));
     }
-    sections.general.push(h('section', { class: 'card stack' }, h('h2', {}, 'دلیل‌ها'), h('p', { class: 'small muted' }, 'دلیل‌هایی که هنگام ثبت شکست، اضطراری یا ویژه انتخاب می‌کنی.'), h('div', { class: 'row' }, h('button', { class: 'btn', type: 'button', id: 'reasons-edit', onclick: openReasonsEditSheet }, 'ویرایش فهرست دلیل‌ها'))));
-    sections.general.push(libraryCard());
     sections.look.push(lookCard());
     sections.data.push(savedBackupsCard());
     sections.lock.push(lockCard());
@@ -5263,6 +5383,15 @@ const ANALYSIS_PROMPT = "## نکته‌ی نسخه‌ی ۲٫۸\nهر عادت م
       'نام «داشبورد» در همه‌ی متن‌های برنامه به «آمار» تغییر کرد.',
       'تحلیل و زنجیره‌های عادت آیکون خطی هم‌سبک با بقیه گرفتند و نشان قدیمی زنجیره (ایموجی) برداشته شد.',
     ] },
+    { v: '3.5.0', items: [
+      'در تنظیمات «عادت‌سازی»، توضیح هر مورد پشت دکمه‌ی ⓘ کنار آن آمد.',
+      'جدول الف حالا داخل پشتیبان اصلی برنامه (فایل پشتیبان، نسخه‌ی روزانه، پشتیبان خودکار و نسخه‌ی ایمنی) ذخیره و بازیابی می‌شود. دکمه‌های پشتیبان جداگانه‌ی جدول الف برداشته شد؛ فایل‌های قدیمیِ فقط جدول الف را هنوز می‌شود با «بازیابی از پشتیبان» وارد کرد.',
+      'ویرایش جدول الف و ویرایش دلیل‌ها در یک کارت آمدند و «انتقال از دفتر کاغذی» آخرین کارت شد.',
+      'در بخش آمار و تحلیل، کنار هشدارهای زرد و قرمز دکمه‌ی ⓘ آمد که توضیح کوتاه هشدار را نشان می‌دهد.',
+      'نمودار تازه‌ی «روند امتیاز روزانه» برای دوره‌ی جاری اضافه شد؛ می‌توانی همه‌ی عادت‌ها یا یک عادت را ببینی.',
+      'نمودار «مقایسه دوره‌ها» حالا خطی است و امتیاز یک عادت را در همه‌ی دوره‌ها نشان می‌دهد. جدول «عادت × دوره» و گزینه‌ی «دوره‌ی جاری» در مقایسه برداشته شد.',
+      'در پنجره‌ی پیش از به‌روزرسانی، دکمه‌های پشتیبان و به‌روزرسانی کنار هم آمدند و دیگر زیر نوار «نسخه‌ی جدید» نمی‌افتند.',
+    ] },
   ];
   // شماره‌ی قدیم نسخه‌هایی که بعداً به ۳ تغییر کردند
   const RENAMED = { '2.11.0': '3.0.0', '2.11.1': '3.0.1', '2.12.0': '3.1.0' };
@@ -5341,6 +5470,7 @@ const ANALYSIS_PROMPT = "## نکته‌ی نسخه‌ی ۲٫۸\nهر عادت م
         if (!armed) { armed = true; e.currentTarget.textContent = 'مطمئنم، جایگزین شود'; e.currentTarget.classList.add('danger'); return; }
         const restored = C.normalizeState(JSON.parse(b.json));
         AB.take('before-restore');
+        restoreLib(b.lib);
         S = restored; ui.date = null; ui.dashCycle = null; ui.openCycle = null;
         commit(); toast('بازیابی شد');
       });
@@ -5423,7 +5553,7 @@ const ANALYSIS_PROMPT = "## نکته‌ی نسخه‌ی ۲٫۸\nهر عادت م
   }
   // پشتیبان را می‌سازد و پیش از تحویل، دوباره می‌خواند تا سالم بودنش معلوم شود
   function makeBackup() {
-    const text = C.exportJSON(S);
+    const text = appBackupText();
     const back = C.importJSON(text);
     const x = C.summarize(S), y = C.summarize(back);
     if (x.habits !== y.habits || x.cycles !== y.cycles || x.logs !== y.logs) throw new Error('بررسی پشتیبان ناموفق بود.');
@@ -5514,7 +5644,7 @@ const ANALYSIS_PROMPT = "## نکته‌ی نسخه‌ی ۲٫۸\nهر عادت م
       const bigger = !prev || verCmp(this.mm(prev) + '.0', this.mm(cur) + '.0') < 0;
       const hasData = S.habits.length || S.cycles.length;
       if (bigger && hasData && raw && !Store.idbFailed) {
-        this.rec = { at: new Date().toISOString(), from: prev || '', to: cur, summary: C.summarize(S), json: JSON.stringify(raw), keepUntil: new Date(Date.now() + this.DAYS * 86400000).toISOString(), warnedAt: null };
+        this.rec = { at: new Date().toISOString(), from: prev || '', to: cur, summary: C.summarize(S), json: JSON.stringify(raw), lib: userLib || null, keepUntil: new Date(Date.now() + this.DAYS * 86400000).toISOString(), warnedAt: null };
         if (!(await this.persist())) this.rec = null;
       }
       try { localStorage.setItem('loqme:lastrun', cur); } catch (e) { /* ignore */ }
@@ -5548,8 +5678,9 @@ const ANALYSIS_PROMPT = "## نکته‌ی نسخه‌ی ۲٫۸\nهر عادت م
         if (ok && ui.sheet) { msg.textContent = 'پشتیبان گرفته شد؛ حالا می‌توانی به‌روزرسانی کنی.'; bk.classList.remove('primary'); upd.classList.add('primary'); }
         else if (!ok && ui.sheet) msg.textContent = 'پشتیبان گرفته نشد. دوباره امتحان کن یا بدون پشتیبان به‌روزرسانی کن.';
       } }, FOLDER.handle ? 'ذخیره‌ی پشتیبان در پوشه' : 'ذخیره‌ی فایل پشتیبان');
-      return h('div', { class: 'stack' }, h('p', { class: 'small muted' }, last), msg, bk, upd);
+      return h('div', { class: 'stack' }, h('p', { class: 'small muted' }, last), msg, h('div', { class: 'row', id: 'update-btns', style: 'gap:8px;flex-wrap:nowrap' }, bk, upd));
     });
+    const pb = document.getElementById('pwa-update'); if (pb) pb.style.display = 'none';
   };
 
   async function exportFile() {
@@ -5648,7 +5779,7 @@ const ANALYSIS_PROMPT = "## نکته‌ی نسخه‌ی ۲٫۸\nهر عادت م
     return grid;
   }
   function openTextSheet(title) {
-    const text = C.exportJSON(S);
+    const text = appBackupText();
     openSheet(title, () => {
       const ta = h('textarea', { class: 'input mono', readOnly: true, 'aria-label': 'متن پشتیبان', value: text });
       const msg = h('p', { class: 'small muted', 'aria-live': 'polite' }, 'این متن را کپی کن و جایی امن (مثلاً پیام‌های ذخیره‌شده) نگه دار.');
@@ -5681,10 +5812,19 @@ const ANALYSIS_PROMPT = "## نکته‌ی نسخه‌ی ۲٫۸\nهر عادت م
         onclick: () => {
           err.hidden = true; box.replaceChildren();
           try {
+            let libOnly = null, rawLib = null;
+            try { const p0 = JSON.parse(ta.value); if (p0 && (p0.app === 'loqme-library' || p0.app === 'lugh' + 'meh-library')) libOnly = libNorm(p0.library); else if (p0 && p0.library) rawLib = p0.library; } catch (e) { /* ignore */ }
+            if (libOnly) {
+              box.append(h('div', { class: 'notice warn' }, 'این فایل فقط جدول الف است (' + fa(libOnly.length) + ' سربرگ و ' + fa(libCount(libOnly)) + ' مورد). «جایگزینی کامل» جدول الف‌ی فعلی را عوض می‌کند؛ «ادغام» مورد‌های تازه را به آن اضافه می‌کند.'),
+                h('div', { class: 'actions' },
+                  h('button', { class: 'btn danger solid', type: 'button', id: 'lib-im-replace', onclick: safe(() => { libSave(libOnly); api.close(); toast('جدول الف جایگزین شد'); }) }, 'جایگزینی کامل'),
+                  h('button', { class: 'btn primary', type: 'button', id: 'lib-im-merge', onclick: safe(() => { libSave(libMerge(lib(), libOnly)); api.close(); toast('جدول الف به‌روز شد'); }) }, 'ادغام')));
+              return;
+            }
             const parsed = C.importJSON(ta.value);
             const s = C.summarize(parsed);
             box.append(h('div', { class: 'notice warn' }, 'این پشتیبان ' + fa(s.habits) + ' عادت، ' + fa(s.cycles) + ' دوره و ' + fa(s.logs) + ' ثبت دارد. با بازیابی، همه داده‌های فعلی جایگزین می‌شوند.'),
-              h('button', { class: 'btn danger solid', type: 'button', onclick: () => { AB.take('before-restore'); S = parsed; ui.date = null; ui.dashCycle = null; commit(); api.close(); toast('بازیابی شد'); } }, 'جایگزین کن'));
+              h('button', { class: 'btn danger solid', type: 'button', onclick: () => { AB.take('before-restore'); restoreLib(rawLib); S = parsed; ui.date = null; ui.dashCycle = null; commit(); api.close(); toast('بازیابی شد'); } }, 'جایگزین کن'));
           } catch (e) { showErr(err, e.message); }
         },
       }, 'بررسی پشتیبان');
