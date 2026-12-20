@@ -1028,7 +1028,7 @@
       const x = cv.getContext('2d'); x.direction = 'rtl'; x.textAlign = 'right';
       const F = (w, s) => w + ' ' + s + 'px Vazirmatn, Tahoma, "DejaVu Sans", sans-serif';
       x.fillStyle = '#F3F5FA'; x.fillRect(0, 0, W, H);
-      x.fillStyle = '#2C49B5'; x.fillRect(0, 0, W, 250);
+      x.fillStyle = '#0F2E6E'; x.fillRect(0, 0, W, 250);
       x.fillStyle = '#FFFFFF'; x.font = F('700', 54); x.fillText('کارنامه دوره ' + fa(cyc.number), W - pad, 100);
       x.font = F('400', 32); x.fillText(C.formatJalali(today), W - pad, 158);
       x.font = F('700', 84); x.textAlign = 'left'; x.fillText(sc100(sc.pct) + ' از ۱۰۰', pad, 150); x.textAlign = 'right';
@@ -1037,7 +1037,7 @@
         const h2 = 150 + r.parts.length * 46 - 20;
         x.fillStyle = '#FFFFFF'; x.beginPath(); x.roundRect ? x.roundRect(pad - 20, y - 40, W - 2 * pad + 40, h2, 24) : x.rect(pad - 20, y - 40, W - 2 * pad + 40, h2); x.fill();
         x.fillStyle = '#151A2D'; x.font = F('700', 40); x.fillText(r.name, W - pad, y + 10);
-        x.fillStyle = '#2C49B5'; x.textAlign = 'left'; x.fillText(sc100(r.pct) + ' از ۱۰۰', pad, y + 10); x.textAlign = 'right';
+        x.fillStyle = '#0F2E6E'; x.textAlign = 'left'; x.fillText(sc100(r.pct) + ' از ۱۰۰', pad, y + 10); x.textAlign = 'right';
         x.fillStyle = '#DCE1EC'; x.fillRect(pad, y + 34, W - 2 * pad, 16);
         x.fillStyle = '#2DB36E'; const bw = (W - 2 * pad) * (r.pct || 0); x.fillRect(W - pad - bw, y + 34, bw, 16);
         let yy = y + 100; x.font = F('400', 28);
@@ -1292,6 +1292,35 @@
     const valid = ha.filter((x) => x.pct !== null);
     return { cmp: cmp, ha: ha, risks: risks, weekday: weekday, best: valid.length >= 2 ? valid[0] : null, worst: valid.length >= 2 ? valid[valid.length - 1] : null, proj: C.projectEnd(set.current), reasons: C.reasonStats(S, [cyc]) };
   }
+  // خلاصه‌ی پایان دوره (فقط برای دوره‌های تمام‌شده): نمره، مجموع لقمه‌ها و یک پیشنهاد ساده برای دوره‌ی بعد
+  function endCard(cyc, d) {
+    const lines = [];
+    const c = d.cmp;
+    if (c && c.current.pct !== null) {
+      lines.push('امتیاز نهایی دوره: ' + pct100(c.current.pct) + '.');
+      if (c.previous && c.previous.pct !== null) {
+        const x = Math.round((c.current.pct - c.previous.pct) * 100);
+        lines.push(x >= 2 ? 'نسبت به دوره‌ی قبل ' + fa(x) + '٪ بهتر شدی.' : x <= -2 ? 'نسبت به دوره‌ی قبل ' + fa(-x) + '٪ کمتر شد.' : 'تقریباً هم‌سطح دوره‌ی قبل بود.');
+      }
+    }
+    const tot = { SMALL: 0, SPECIAL: 0, EMERGENCY: 0, FAILED: 0 };
+    d.ha.forEach((x) => { tot.SMALL += x.counts.SMALL || 0; tot.SPECIAL += x.counts.SPECIAL || 0; tot.EMERGENCY += x.counts.EMERGENCY || 0; tot.FAILED += x.failures || 0; });
+    lines.push('مجموع: ' + fa(tot.SMALL) + ' لقمه کوچک، ' + fa(tot.SPECIAL) + ' ویژه، ' + fa(tot.EMERGENCY) + ' اضطراری و ' + fa(tot.FAILED) + ' شکست.');
+    // پیشنهاد برای دوره‌ی بعد (فقط یک جمله؛ چیزی خودکار عوض نمی‌شود)
+    const W = CFG.WARN;
+    const failed = d.ha.filter((x) => x.failures > 0)[0];
+    const heavy = d.ha.filter((x) => x.counts.SPECIAL > W.excessSpecial || x.counts.EMERGENCY > W.excessEmergency)[0];
+    let tip;
+    if (failed) tip = 'برای «' + failed.name + '» که شکست داشت، در دوره‌ی بعد لقمه‌ی کوچکش را سبک‌تر کن یا روی ساعت ثابتی برایش بگذار.';
+    else if (heavy) tip = 'لقمه ویژه یا اضطراری «' + heavy.name + '» زیاد مصرف شد؛ لقمه‌ی کوچکش را کمی سبک‌تر کن تا کمتر به آن‌ها نیاز پیدا کنی.';
+    else if (d.weekday) tip = 'روز «' + d.weekday.worst.label + '» ضعیف‌ترین روزت بود؛ برایش برنامه‌ی ساده‌تر یا یادآور بگذار.';
+    else if (d.worst && d.worst.pct < 0.8) tip = 'عادت «' + d.worst.name + '» ضعیف‌ترین بود؛ در دوره‌ی بعد روی همین یکی تمرکز کن.';
+    else tip = 'دوره‌ی خوبی بود. اگر بدون شکست و بدون مصرف بیش‌ازحد گذشت، می‌توانی لقمه‌ی یکی از عادت‌ها را کمی بزرگ‌تر کنی.';
+    return h('section', { class: 'card stack', id: 'end-summary' },
+      h('h2', {}, 'خلاصه‌ی پایان دوره ' + fa(cyc.number)),
+      h('ul', { class: 'slist' }, lines.map((t) => h('li', {}, t))),
+      h('div', { class: 'notice' }, h('b', {}, 'پیشنهاد برای دوره‌ی بعد: '), tip));
+  }
   function smartCard(cyc, d, hid) {
     const lines = [];
     const c = d.cmp;
@@ -1381,6 +1410,17 @@
     d.risks.slice(0, 3).forEach((r) => L.push('⚠ ' + r.text));
     return L.join('\n');
   }
+  // PDF کارنامه: صفحه‌ی چاپ را باز می‌کند؛ در پنجره‌ی چاپ گوشی «ذخیره به‌صورت PDF» را بزن
+  function printReport(cyc, today) {
+    const old = document.getElementById('print-root'); if (old) old.remove();
+    const root = h('div', { id: 'print-root' }, h('h1', {}, 'کارنامه‌ی لقمه · دوره ' + fa(cyc.number)), h('p', {}, C.formatJalali(today, { weekday: true })));
+    reportBody(cyc, today).forEach((el) => root.append(el));
+    document.body.append(root);
+    const clean = () => { root.remove(); window.removeEventListener('afterprint', clean); };
+    window.addEventListener('afterprint', clean);
+    toast('در پنجره‌ی چاپ، «ذخیره به‌صورت PDF» را انتخاب کن');
+    setTimeout(() => { try { window.print(); } catch (e) { clean(); toast('چاپ در این مرورگر ممکن نیست؛ از «کپی گزارش دوره» استفاده کن.'); } }, 400);
+  }
   function copyReport(text) {
     const ta = h('textarea', { style: 'position:fixed;opacity:0;top:0' }); ta.value = text; document.body.append(ta);
     const ok = syncCopy(ta); ta.remove();
@@ -1463,12 +1503,13 @@
     const hid = ui.anHabit === 'all' ? null : ui.anHabit;
     const set = C.curveSet(S, cyc, hid, today);
     const d = anSummaryData(cyc, today, hid, set);
-    const out = [smartCard(cyc, d, hid), cmpCard(cyc, d, set, hid), curveChart(set, hid), riskCard(d), strengthCard(d, hid), recordsCard(today)];
+    const out = [cyc.status !== 'ACTIVE' ? endCard(cyc, d) : null, smartCard(cyc, d, hid), cmpCard(cyc, d, set, hid), curveChart(set, hid), riskCard(d), strengthCard(d, hid), recordsCard(today)];
     const rb = reportBody(cyc, today);
     const kar = h('details', { class: 'card stack fold', id: 'report-fold' }, h('summary', {}, 'کارنامه‌ی امتیاز (جزئیات)'));
     rb.forEach((el) => kar.append(el));
     out.push(kar);
     out.push(h('button', { class: 'btn', type: 'button', id: 'copy-report', onclick: () => copyReport(reportText(cyc, d, today)) }, 'کپی گزارش دوره'));
+    out.push(h('button', { class: 'btn', type: 'button', id: 'pdf-report', onclick: () => printReport(cyc, today) }, 'ذخیره‌ی کارنامه به‌صورت PDF'));
     if (cyc.status !== 'ACTIVE') out.push(aiCard(cyc, today));
     return out.filter(Boolean);
   }
@@ -1494,6 +1535,8 @@
     if (!AN_TABS.some((t) => t[0] === ui.anTab)) ui.anTab = 'overview';
     root.append(h('div', { class: 'row seg', role: 'tablist' }, AN_TABS.map((t) =>
       h('button', { class: 'btn sm' + (ui.anTab === t[0] ? ' primary' : ''), type: 'button', role: 'tab', 'aria-selected': ui.anTab === t[0] ? 'true' : 'false', 'data-antab': t[0], onclick: () => { ui.anTab = t[0]; render(); } }, t[1]))));
+    const nCycLogs = S.logs.filter((l) => l.date >= cyc.startDate && l.date <= today && cyc.goals.some((g) => g.habitId === l.habitId)).length;
+    if (nCycLogs < 3) { root.append(emptyState('هنوز داده‌ی کافی نیست', 'بعد از ثبت چند روز، نمودارها و تحلیل این دوره اینجا پر می‌شود.', tabBtn('today', 'رفتن به امروز'))); return root; }
     if (ui.anTab === 'overview') { anSummary(cyc, today).forEach((el) => root.append(el)); return root; }
     if (ui.anTab === 'records') {
       root.append(warningsCard(cyc, today)); anWarns(today).forEach((el) => root.append(el));
@@ -3436,7 +3479,7 @@
   }
   function markBackup() { S.meta.lastBackupAt = new Date().toISOString(); Store.save(S); render(); }
   const PALETTES = [
-    ['blue', 'آبی', 'پیش‌فرض', ['#F3F5FA', '#2C49B5', '#0E1120', '#8EA3FF']],
+    ['blue', 'آبی', 'پیش‌فرض', ['#F3F5FA', '#0F2E6E', '#0E1120', '#8EA3FF']],
     ['green', 'لقمه', 'کرم و سبز', ['#FBF3E0', '#1F5A2E', '#0C1510', '#6FD08C']],
     ['amber', 'کهربایی', 'نارنجی گرم', ['#F6EFE6', '#B5541C', '#1C140D', '#F29A5E']],
     ['violet', 'یاسی', 'بنفش ملایم', ['#F4F0FA', '#6B3FB8', '#130E1F', '#B394E6']],
@@ -3591,7 +3634,16 @@
   }
 
   /* ------------------------- Router + render ---------------------- */
-  const SCREENS = { today: screenToday, dashboard: screenDashboard, habits: screenHabits, cycles: screenCycles, prefs: screenPrefs, analysis: screenAnalysis, chains: screenChains };
+  // نشان کوچک «آخرین پشتیبان» پایین صفحه‌ی امروز؛ بعد از ۳۰ روز (یا هیچ‌وقت) رنگ هشدار می‌گیرد
+  function withBackupLine(root) {
+    if (S.logs.length < 3) return root;
+    const d = backupDays();
+    const warn = d === null || d >= 30;
+    const text = d === null ? 'هنوز پشتیبان بیرونی نگرفته‌ای' : d === 0 ? 'آخرین پشتیبان: امروز' : 'آخرین پشتیبان: ' + fa(d) + ' روز پیش';
+    root.append(h('button', { class: 'btn sm ghost backup-line' + (warn ? ' warn' : ''), type: 'button', id: 'backup-line', onclick: openBackupSheet }, (warn ? '⚠ ' : '') + text));
+    return root;
+  }
+  const SCREENS = { today: (t) => withBackupLine(screenToday(t)), dashboard: screenDashboard, habits: screenHabits, cycles: screenCycles, prefs: screenPrefs, analysis: screenAnalysis, chains: screenChains };
   function renderTabs() {
     const nav = $('#tabs .inner');
     if (!nav.children.length) {

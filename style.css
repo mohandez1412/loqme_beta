@@ -7,7 +7,7 @@
   --fg: #151A2D;
   --muted: #566078;
   --line: #DCE1EC;
-  --accent: #2C49B5;
+  --accent: #0F2E6E;
   --accent-fg: #FFFFFF;
   --accent-soft: #E3E8FB;
   --danger: #B3282B;
@@ -401,3 +401,15 @@ input[type="search"].input { -webkit-appearance: none; appearance: none; }
 .info-btn { border:1px solid var(--line); background:transparent; color:var(--muted); width:28px; height:28px; border-radius:50%; font:inherit; font-size:.9rem; line-height:1; cursor:pointer; }
 .info-btn[aria-expanded="true"] { background:var(--accent-soft); color:var(--accent); border-color:var(--accent); }
 textarea.input.amt { resize:none; overflow:hidden; line-height:1.6; min-height:46px; display:block; }
+
+/* v3.9.0 */
+.backup-line { align-self: center; font-size: 13px; color: var(--muted); }
+.backup-line.warn { color: var(--danger); }
+#print-root { display: none; }
+@media print {
+  body > *:not(#print-root) { display: none !important; }
+  body { background: #fff !important; }
+  #print-root { display: block !important; color: #000; background: #fff; padding: 0; direction: rtl; font-family: var(--font); }
+  #print-root .card { box-shadow: none; border: 1px solid #bbb; break-inside: avoid; margin-bottom: 10px; background: #fff; color: #000; }
+  @page { margin: 14mm; }
+}
