@@ -1,34 +1,33 @@
 {
-  "name": "لقمه | loqme",
-  "short_name": "لقمه|loqme",
-  "description": "ردیاب عادت‌سازی چله‌ای",
-  "lang": "fa",
-  "dir": "rtl",
-  "start_url": "./index.html",
-  "scope": "./",
-  "id": "./index.html?app=2",
-  "display": "standalone",
-  "orientation": "portrait",
-  "background_color": "#FBF3E0",
-  "theme_color": "#1F5A2E",
-  "icons": [
-    {
-      "src": "icon-192.png",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "maskable-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "maskable"
-    }
-  ]
+ "name": "لقمه - بتا",
+ "short_name": "لقمه - بتا",
+ "id": "./index.html?app=2",
+ "start_url": "./index.html?app=2",
+ "scope": "./",
+ "display": "standalone",
+ "orientation": "portrait",
+ "dir": "rtl",
+ "lang": "fa",
+ "background_color": "#ffffff",
+ "theme_color": "#ffffff",
+ "icons": [
+  {
+   "src": "icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "maskable-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
 }

@@ -1,6 +1,6 @@
 /* loqme service worker — نسخه‌ی برنامه: 3.8.0 */
-const VERSION = '3.8.0';
-const BUILD = 2; // با هر انتشار بدون تغییر شماره‌ی نسخه، این عدد را یکی بالا ببر
+const VERSION = '3.8.1';
+const BUILD = 1; // با هر انتشار بدون تغییر شماره‌ی نسخه، این عدد را یکی بالا ببر
 const CACHE = 'loqme-' + VERSION + '-b' + BUILD;
 const FILES = ['./', './index.html', './style.css', './version.js', './core.js', './data.js', './app.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './maskable-512.png'];
 self.addEventListener('install', (e) => {

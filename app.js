@@ -2819,7 +2819,7 @@
     return wrap;
   }
 
-  function verFoot() { return h('p', { class: 'tiny muted', id: 'app-version-foot', style: 'text-align:center;margin:12px 0 4px' }, CFG.APP_NAME + ' · نسخه‌ی فعلی: \u2066' + CFG.APP_VERSION + '\u2069'); }
+  function verFoot() { return h('p', { class: 'tiny muted', id: 'app-version-foot', style: 'text-align:center;margin:12px 0 4px' }, CFG.APP_NAME + (typeof LOQME_BETA !== 'undefined' && LOQME_BETA ? ' (بتا)' : '') + ' · نسخه‌ی فعلی: \u2066' + CFG.APP_VERSION + '\u2069'); }
 
   // ===================== قفل برنامه =====================
   const LOCK_KEY = 'loqme:lock';
