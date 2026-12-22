@@ -327,6 +327,7 @@
       if (d && isISO(d.date) && stepIds.has(d.stepId) && !s.chainDone.some((x) => x.date === d.date && x.stepId === d.stepId)) s.chainDone.push({ date: d.date, stepId: d.stepId });
     });
     const mset = new Set(); s.habits.forEach((x) => x.micros.forEach((m) => mset.add(m.id)));
+    (Array.isArray(raw.cycles) ? raw.cycles : []).forEach((c) => (c && Array.isArray(c.goals) ? c.goals : []).forEach((g) => (g && Array.isArray(g.micros) ? g.micros : []).forEach((m) => { if (m && typeof m.id === 'string') mset.add(m.id); })));
     (Array.isArray(raw.microDone) ? raw.microDone : []).forEach((d) => { if (d && isISO(d.date) && mset.has(d.microId) && !s.microDone.some((x) => x.date === d.date && x.microId === d.microId)) s.microDone.push({ date: d.date, microId: d.microId }); });
     let actives = 0;
     raw.cycles.forEach((c) => {
@@ -529,7 +530,28 @@
       if (!opts[code]) throw new Error('این انتخاب برای «' + h.name + '» ممکن نیست.');
       if (!opts[code].ok) throw new Error('«' + h.name + '»: ' + opts[code].reason + '.');
       let amounts = null;
-      if (code === 'UP' || code === 'DOWN') {
+      let newMicros = null;
+      if ((code === 'UP' || code === 'DOWN') && h.micros && h.micros.length) {
+        const o = over.get(h.id) || {};
+        if (!Array.isArray(o.micros)) throw new Error('برای «' + h.name + '» فهرست تازه‌ی ریزلقمه‌ها را وارد کن.');
+        newMicros = cleanMicros(o.micros);
+        if (!newMicros.length) throw new Error('برای «' + h.name + '» حداقل یک ریزلقمه لازم است.');
+        const oldById = new Map(h.micros.map((m) => [m.id, m]));
+        const keepIds = new Set(newMicros.map((m) => m.id));
+        const added = newMicros.filter((m) => !oldById.has(m.id)).length;
+        const removed = h.micros.filter((m) => !keepIds.has(m.id)).length;
+        const changed = newMicros.filter((m) => oldById.has(m.id) && String(oldById.get(m.id).amount) !== String(m.amount)).length;
+        if (!added && !removed && !changed) throw new Error('برای «' + h.name + '» حداقل یک ریزلقمه باید تغییر کند.');
+        if (code === 'UP' && !added && !changed) throw new Error('برای افزایش، «' + h.name + '» باید ریزلقمه‌ی تازه یا مقدار بیشتری داشته باشد.');
+        if (code === 'DOWN' && !removed && !changed) throw new Error('برای کاهش، «' + h.name + '» باید ریزلقمه‌ای کم شود یا مقدارش کمتر شود.');
+        if (state.chains.some((c) => c.steps.some((t) => t.habitId === h.id && !t.microId))) throw new Error('این عادت در یک زنجیره مرحله‌ی «کل عادت» دارد؛ اول آن مرحله را از زنجیره بردار.');
+        const hu0 = h.hasUnit !== false;
+        amounts = {
+          small: null,
+          special: o.special !== undefined ? goalAmount(hu0, o.special, 'مقدار لقمه ویژه') : h.special,
+          emergency: h.noEmergency ? null : (o.emergency !== undefined ? goalAmount(hu0, o.emergency, 'مقدار لقمه اضطراری') : h.emergency),
+        };
+      } else if (code === 'UP' || code === 'DOWN') {
         const o = over.get(h.id) || {};
         if (o.small === undefined) throw new Error('برای «' + h.name + '» مقدار تازه‌ی لقمه کوچک را وارد کن.');
         const hu = h.hasUnit !== false;
@@ -545,12 +567,13 @@
           emergency: h.noEmergency ? null : (o.emergency !== undefined ? goalAmount(hu, o.emergency, 'مقدار لقمه اضطراری') : h.emergency),
         };
       }
-      plan.push({ h: h, code: code, amounts: amounts });
+      plan.push({ h: h, code: code, amounts: amounts, micros: newMicros });
     });
     // همه معتبر بود؛ حالا اعمال می‌کنیم (هیچ نیمه‌کاره‌ای نمی‌ماند)
-    const summary = plan.map((p) => ({ habitId: p.h.id, name: p.h.name, choice: p.code, stageFrom: p.h.stage, stageTo: p.h.stage, smallFrom: p.h.small === undefined ? null : p.h.small, smallTo: p.amounts ? p.amounts.small : (p.h.small === undefined ? null : p.h.small), unit: p.h.hasUnit !== false ? (p.h.unit || '') : '' }));
+    const summary = plan.map((p) => ({ habitId: p.h.id, name: p.h.name, choice: p.code, stageFrom: p.h.stage, stageTo: p.h.stage, smallFrom: p.h.small === undefined ? null : p.h.small, smallTo: p.micros ? microSummary({ micros: p.micros }) : p.amounts ? p.amounts.small : (p.h.small === undefined ? null : p.h.small), unit: p.h.hasUnit !== false ? (p.h.unit || '') : '' }));
     plan.forEach((p, i) => {
-      if (p.amounts) { p.h.small = p.amounts.small; p.h.special = p.amounts.special; p.h.emergency = p.amounts.emergency; }
+      if (p.micros) { applyMicros(state, p.h, p.micros); p.h.small = microSummary(p.h); p.h.special = p.amounts.special; p.h.emergency = p.amounts.emergency; }
+      else if (p.amounts) { p.h.small = p.amounts.small; p.h.special = p.amounts.special; p.h.emergency = p.amounts.emergency; }
       if (p.code === 'ENTER') setStage(p.h, 'MAKING');
       if (p.code === 'MADE') setStage(p.h, 'DONE');
       if (p.code === 'UP' && p.h.stage !== 'BUILDING') setStage(p.h, 'BUILDING');
@@ -1510,7 +1533,6 @@
     const gone = (h.micros || []).filter((m) => !keep.has(m.id)).map((m) => m.id);
     if (gone.length) {
       state.chains.forEach((c) => { c.steps = c.steps.filter((t) => gone.indexOf(t.microId) < 0); });
-      state.microDone = state.microDone.filter((d) => gone.indexOf(d.microId) < 0);
     }
     h.micros = next;
   }

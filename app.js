@@ -2128,18 +2128,29 @@
         return h('option', { value: k, disabled: !o.ok }, lbl);
       }));
       const s = amountInput('sc-s-' + id8, hb.small, hu), p = amountInput('sc-p-' + id8, hb.special, hu), e = hb.noEmergency ? null : amountInput('sc-e-' + id8, hb.emergency, hu);
-      const amounts = h('div', { class: 'grid3', hidden: true }, field('لقمه کوچک', s), field('لقمه ویژه', p), e ? field('لقمه اضطراری', e) : null);
+      const hasM = !!(hb.micros && hb.micros.length);
+      const ms = (hb.micros || []).map((m) => ({ id: m.id, name: m.name, amount: m.amount || '' }));
+      const mBox = h('div', { class: 'stack', style: 'gap:6px' });
+      const drawM = () => { mBox.replaceChildren(...ms.map((m, i) => h('div', { class: 'row', 'data-micro-row': String(i), style: 'flex-wrap:nowrap;gap:6px' },
+        h('input', { class: 'input', style: 'flex:0 0 34%;min-width:0', maxlength: '60', 'aria-label': 'نام ریزلقمه ' + fa(i + 1), value: m.name, oninput: (ev) => { m.name = ev.target.value; } }),
+        h('input', { class: 'input grow', maxlength: '30', placeholder: 'کیفیت یا مقدار', 'aria-label': 'مقدار ریزلقمه ' + fa(i + 1), value: m.amount, oninput: (ev) => { m.amount = ev.target.value; } }),
+        h('button', { class: 'btn icon-btn sm', type: 'button', 'aria-label': 'حذف ریزلقمه', onclick: () => { ms.splice(i, 1); drawM(); } }, icon('close', 18))))); };
+      if (hasM) drawM();
+      const mSec = hasM ? h('div', { class: 'stack', style: 'gap:6px' }, h('span', { class: 'lbl small muted' }, 'ریزلقمه‌ها در دوره‌ی جدید'),
+        h('p', { class: 'tiny muted' }, 'فقط برای دوره‌ی جدید عوض می‌شود؛ دوره‌های قبل و تیک‌های قبلی ریزلقمه‌ها همان‌طور می‌مانند.'),
+        mBox, h('button', { class: 'btn sm', type: 'button', onclick: () => { if (ms.length >= 12) { toast('حداکثر ۱۲ ریزلقمه'); return; } let k = 1; while (ms.some((x) => x.name === 'ریزلقمه ' + fa(k))) k += 1; ms.push({ id: '', name: 'ریزلقمه ' + fa(k), amount: '' }); drawM(); } }, '+ ریزلقمه')) : null;
+      const amounts = h('div', { class: hasM ? 'stack' : 'grid3', hidden: true }, hasM ? mSec : field('لقمه کوچک', s), field('لقمه ویژه', p), e ? field('لقمه اضطراری', e) : null);
       const note = h('div', { class: 'tiny muted' });
       const blocked = C.blockReasons(S, hb.id);
       const sync = () => { const k = sel.value; amounts.hidden = !(k === 'UP' || k === 'DOWN'); note.textContent = blocked.length ? 'افزایش و ورود به وضعیت بعدی بسته است: ' + blocked.join('، ') + '.' : ''; };
       sel.addEventListener('change', sync); sync();
-      return { hb: hb, sel: sel, s: s, p: p, e: e, el: h('div', { class: 'goal-row', 'data-start-row': hb.id }, h('div', { class: 'row', style: 'justify-content:space-between' }, h('h3', {}, hb.name), levelChip(C.habitLevel(S, hb))), h('div', { class: 'tiny muted' }, stageLine(hb)), field('برای این دوره', sel), amounts, note) };
+      return { hb: hb, sel: sel, s: s, p: p, e: e, ms: hasM ? ms : null, el: h('div', { class: 'goal-row', 'data-start-row': hb.id }, h('div', { class: 'row', style: 'justify-content:space-between' }, h('h3', {}, hb.name), levelChip(C.habitLevel(S, hb))), h('div', { class: 'tiny muted' }, stageLine(hb)), field('برای این دوره', sel), amounts, note) };
     });
     return {
       el: h('div', {}, rows.map((r) => r.el)),
       values() {
         const choices = {}; const goals = [];
-        rows.forEach((r) => { choices[r.hb.id] = r.sel.value; if (r.sel.value === 'UP' || r.sel.value === 'DOWN') goals.push({ habitId: r.hb.id, small: r.s.value, special: r.p.value, emergency: r.e ? r.e.value : undefined }); });
+        rows.forEach((r) => { choices[r.hb.id] = r.sel.value; if (r.sel.value === 'UP' || r.sel.value === 'DOWN') goals.push(r.ms ? { habitId: r.hb.id, micros: r.ms.map((m) => ({ id: m.id, name: m.name, amount: m.amount })), special: r.p.value, emergency: r.e ? r.e.value : undefined } : { habitId: r.hb.id, small: r.s.value, special: r.p.value, emergency: r.e ? r.e.value : undefined }); });
         return { choices: choices, goals: goals };
       },
     };
