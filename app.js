@@ -1799,6 +1799,16 @@
           t.btn2 ? h('button', { class: 'btn sm', type: 'button', 'data-task-go2': t.id, onclick: t.go2 }, t.btn2) : null))));
     return h('section', { class: 'card tasks-card', id: 'open-tasks' }, head, list);
   }
+  // «امتیاز گرفته‌شده تا امروز از بیشترین ممکن»: مثلاً روز ۲۰ از ۴۰ با ۱۰ امتیاز از دست‌رفته ← ۴۰٪ از ۹۰٪
+  function earnedOfMax(ceil, st, cyc) {
+    if (ceil === null || ceil === undefined) return null;
+    const c = Math.round(ceil * 100);
+    if (!cyc || cyc.status !== 'ACTIVE' || !st.total || st.elapsed >= st.total) return { text: fa(c) + '٪', done: true };
+    const prog = Math.max(0, Math.min(1, st.elapsed / st.total)) * 100;
+    const e = Math.max(0, Math.min(c, Math.round(prog - (100 - c))));
+    const succ = prog > 0 ? Math.max(0, Math.min(100, Math.round((e / prog) * 100))) : null;
+    return { text: fa(e) + '٪ از ' + fa(c) + '٪', succ: succ, done: false };
+  }
   function screenDashboard(today) {
     const root = h('div', { class: 'stack' });
     if (!S.cycles.length) {
@@ -1819,6 +1829,7 @@
     root.append(h('a', { class: 'btn block', href: '#analysis', id: 'go-analysis' }, icon('analysis'), ' تحلیل و کارنامه'));
     const st = C.cycleStats(S, cyc, today);
     const dashPct = C.cycleScore(S, cyc, today).pct;
+    const avgEm = earnedOfMax(dashPct, st, cyc) || { text: '—', done: true };
     root.append(h('section', { class: 'card stack', style: 'gap:12px' },
       h('div', { class: 'row', style: 'justify-content:space-between' },
         h('h2', {}, 'دوره ' + fa(cyc.number)), h('span', { class: 'badge ' + cyc.status }, CFG.CYCLE_STATUS[cyc.status])),
@@ -1827,9 +1838,10 @@
         cyc.status === 'ACTIVE' ? h('span', { class: 'small muted' }, fa(st.remaining) + ' روز مانده') : null),
       h('div', { class: 'row small muted', style: 'justify-content:space-between' },
         h('span', {}, 'از ' + C.formatJalali(st.start)), h('span', {}, 'تا ' + C.formatJalali(st.end))),
+      st.total ? h('div', { class: 'meter', id: 'cycle-progress', role: 'img', 'aria-label': 'پیشرفت دوره: روز ' + fa(st.elapsed) + ' از ' + fa(st.total) }, h('i', { class: 'fill', style: 'width:' + Math.round(Math.max(0, Math.min(1, st.elapsed / st.total)) * 100) + '%' })) : null,
       dashPct === null ? null : h('div', { class: 'stack', style: 'gap:6px', id: 'avg-points' },
-        h('div', { class: 'big-line' }, h('span', { class: 'small muted' }, 'میانگین امتیاز عادت‌ها'), h('b', { class: 'tabular' }, pct100(dashPct))),
-        h('div', { class: 'meter', role: 'img', 'aria-label': 'میانگین امتیاز ' + pct100(dashPct) }, h('i', { class: 'fill', style: 'width:' + Math.round(dashPct * 100) + '%' })))));
+        h('div', { class: 'big-line' }, h('span', { class: 'small muted' }, 'میانگین امتیاز عادت‌ها'), h('b', { class: 'tabular' }, avgEm.text + (avgEm.done ? '' : ' (موفقیت ' + (avgEm.succ === null ? '—' : fa(avgEm.succ) + '٪') + ')'))),
+        h('div', { class: 'meter', role: 'img', 'aria-label': 'میانگین امتیاز ' + avgEm.text }, h('i', { class: 'fill', style: 'width:' + Math.round(dashPct * 100) + '%' })))));
     root.append(warningsCard(cyc, today));
     if (!st.rows.length) root.append(h('div', { class: 'notice' }, 'عادت فعالی در این دوره نیست.'));
     const dsc = C.cycleScore(S, cyc, today);
@@ -1844,7 +1856,7 @@
     return h('section', { class: 'card stat-card', 'aria-label': r.name },
       h('div', { class: 'big-line' },
         h('div', { class: 'row' }, h('h3', {}, r.name), levelChip(r.level)),
-        h('span', { class: 'pct tabular' }, pct100(sp))),
+        h('span', { class: 'pct tabular' }, (earnedOfMax(sp, st, cyc) || { text: '—' }).text)),
       S.settings.mapStyle === 'bar' || !cyc ? h('div', { class: 'meter', role: 'img', 'aria-label': label }, segs) : cycleGrid(cyc, sr, today),
       h('div', { class: 'counts tabular' },
         CFG.STATUS_ORDER.map((code) => h('span', {}, h('span', { 'aria-hidden': 'true' }, CFG.STATUS[code].emoji), CFG.STATUS[code].short + ' ' + fa(r.counts[code]))),
