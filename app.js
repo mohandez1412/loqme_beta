@@ -1840,7 +1840,8 @@
         h('span', {}, 'از ' + C.formatJalali(st.start)), h('span', {}, 'تا ' + C.formatJalali(st.end))),
       st.total ? h('div', { class: 'meter', id: 'cycle-progress', role: 'img', 'aria-label': 'پیشرفت دوره: روز ' + fa(st.elapsed) + ' از ' + fa(st.total) }, h('i', { class: 'fill', style: 'width:' + Math.round(Math.max(0, Math.min(1, st.elapsed / st.total)) * 100) + '%' })) : null,
       dashPct === null ? null : h('div', { class: 'stack', style: 'gap:6px', id: 'avg-points' },
-        h('div', { class: 'big-line' }, h('span', { class: 'small muted' }, 'میانگین امتیاز عادت‌ها'), h('b', { class: 'tabular' }, avgEm.text + (avgEm.done ? '' : ' (موفقیت ' + (avgEm.succ === null ? '—' : fa(avgEm.succ) + '٪') + ')'))),
+        h('div', { class: 'big-line' }, h('span', { class: 'small muted' }, 'امتیاز دوره'), h('b', { class: 'tabular' }, avgEm.text)),
+        avgEm.done ? null : h('div', { class: 'big-line', id: 'avg-success' }, h('span', { class: 'small muted' }, 'موفقیت تا امروز'), h('b', { class: 'tabular' }, avgEm.succ === null ? '—' : fa(avgEm.succ) + '٪')),
         h('div', { class: 'meter', role: 'img', 'aria-label': 'میانگین امتیاز ' + avgEm.text }, h('i', { class: 'fill', style: 'width:' + Math.round(dashPct * 100) + '%' })))));
     root.append(warningsCard(cyc, today));
     if (!st.rows.length) root.append(h('div', { class: 'notice' }, 'عادت فعالی در این دوره نیست.'));
@@ -1851,12 +1852,14 @@
 
   function statCard(r, st, sr, cyc, today) {
     const sp = sr ? sr.pct : null;
+    const em = earnedOfMax(sp, st, cyc);
     const segs = CFG.STATUS_ORDER.concat(CFG.RECOVERY_ORDER).map((code) => r.counts[code] ? h('i', { class: 's-' + code, style: 'width:' + (st.total ? (r.counts[code] / st.total) * 100 : 0) + '%' }) : null);
     const label = r.name + ': ' + CFG.STATUS_ORDER.concat(CFG.RECOVERY_ORDER).map((c) => CFG.STATUS[c].label + ' ' + fa(r.counts[c])).join('، ');
     return h('section', { class: 'card stat-card', 'aria-label': r.name },
       h('div', { class: 'big-line' },
         h('div', { class: 'row' }, h('h3', {}, r.name), levelChip(r.level)),
-        h('span', { class: 'pct tabular' }, (earnedOfMax(sp, st, cyc) || { text: '—' }).text)),
+        h('span', { class: 'pct tabular' }, em ? em.text : '—')),
+      em && !em.done ? h('div', { class: 'row small muted', style: 'justify-content:space-between' }, h('span', {}, 'موفقیت تا امروز'), h('b', { class: 'tabular' }, em.succ === null ? '—' : fa(em.succ) + '٪')) : null,
       S.settings.mapStyle === 'bar' || !cyc ? h('div', { class: 'meter', role: 'img', 'aria-label': label }, segs) : cycleGrid(cyc, sr, today),
       h('div', { class: 'counts tabular' },
         CFG.STATUS_ORDER.map((code) => h('span', {}, h('span', { 'aria-hidden': 'true' }, CFG.STATUS[code].emoji), CFG.STATUS[code].short + ' ' + fa(r.counts[code]))),
