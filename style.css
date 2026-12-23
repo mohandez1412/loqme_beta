@@ -144,11 +144,12 @@ button.label { width: 100%; }
 
 /* dashboard */
 .stat-card { display: flex; flex-direction: column; gap: 10px; }
-.pct { font-size: 26px; font-weight: 700; line-height: 1; }
+.pct { font-size: 18px; font-weight: 700; line-height: 1; }
 .counts { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 14px; }
 .counts span { display: inline-flex; gap: 4px; align-items: center; }
 .big-line { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
 .big-line b { font-size: 22px; }
+#avg-points .big-line b { font-size: 17px; }
 
 /* forms */
 .field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
@@ -413,3 +414,6 @@ textarea.input.amt { resize:none; overflow:hidden; line-height:1.6; min-height:4
   #print-root .card { box-shadow: none; border: 1px solid #bbb; break-inside: avoid; margin-bottom: 10px; background: #fff; color: #000; }
   @page { margin: 14mm; }
 }
+
+.sc { unicode-bidi: isolate; }
+.neg { color: var(--danger); direction: ltr; unicode-bidi: isolate; display: inline-block; font-weight: 700; }
