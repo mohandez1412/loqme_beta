@@ -726,11 +726,21 @@
       return sorted;
     };
     if (!liveChains.length) { orderedGoals().forEach((g) => root.append(habitLogCard(g, date, today))); return root; }
-    if (ui.todayTab !== 'chains' && ui.todayTab !== 'habits') ui.todayTab = 'chains';
+    if (ui.todayTab !== 'chains' && ui.todayTab !== 'habits') ui.todayTab = S.settings.todayTab === 'habits' ? 'habits' : 'chains';
+    // نگه‌داشتن روی یک تب = پیش‌فرض‌کردن آن (در تنظیمات ذخیره می‌شود و در پشتیبان می‌آید)
+    const defTab = S.settings.todayTab === 'habits' ? 'habits' : 'chains';
+    const tabNames = { chains: 'زنجیره‌ها', habits: 'عادت‌های تکی' };
+    let lpTimer = null, lpFired = false;
+    const tabHold = (code) => ({
+      onpointerdown: () => { clearTimeout(lpTimer); lpFired = false; lpTimer = setTimeout(() => { lpFired = true; if (defTab === code) { toast('«' + tabNames[code] + '» همین الان پیش‌فرض است.'); return; } S.settings.todayTab = code; commit(); toast('«' + tabNames[code] + '» پیش‌فرض شد.', { label: 'برگردان', fn: () => { S.settings.todayTab = defTab; commit(); } }); }, 650); },
+      onpointerup: () => clearTimeout(lpTimer), onpointerleave: () => clearTimeout(lpTimer), onpointercancel: () => clearTimeout(lpTimer),
+      oncontextmenu: (e) => e.preventDefault(),
+    });
+    const dot = (code) => (defTab === code ? h('span', { class: 'tab-dot', 'aria-hidden': 'true', title: 'تب پیش‌فرض' }, ' •') : null);
     const doneCh = liveChains.filter((c) => C.chainProgress(S, date, c).complete).length;
     const tabBar = h('div', { class: 'row seg today-tabs', role: 'tablist' },
-      h('button', { class: 'btn' + (ui.todayTab === 'chains' ? ' primary' : ''), type: 'button', role: 'tab', id: 'today-tab-chains', 'aria-selected': ui.todayTab === 'chains' ? 'true' : 'false', onclick: () => { ui.todayTab = 'chains'; render(); } }, icon('chains', 18), ' زنجیره‌ها (' + fa(doneCh) + ' از ' + fa(liveChains.length) + ')'),
-      h('button', { class: 'btn' + (ui.todayTab === 'habits' ? ' primary' : ''), type: 'button', role: 'tab', id: 'today-tab-habits', 'aria-selected': ui.todayTab === 'habits' ? 'true' : 'false', onclick: () => { ui.todayTab = 'habits'; render(); } }, 'عادت‌های تکی (' + fa(prog.logged) + ' از ' + fa(prog.total) + ')'));
+      h('button', { class: 'btn' + (ui.todayTab === 'chains' ? ' primary' : ''), type: 'button', role: 'tab', id: 'today-tab-chains', ...tabHold('chains'), 'aria-selected': ui.todayTab === 'chains' ? 'true' : 'false', onclick: () => { if (lpFired) { lpFired = false; return; } ui.todayTab = 'chains'; render(); } }, icon('chains', 18), ' زنجیره‌ها (' + fa(doneCh) + ' از ' + fa(liveChains.length) + ')', dot('chains')),
+      h('button', { class: 'btn' + (ui.todayTab === 'habits' ? ' primary' : ''), type: 'button', role: 'tab', id: 'today-tab-habits', ...tabHold('habits'), 'aria-selected': ui.todayTab === 'habits' ? 'true' : 'false', onclick: () => { if (lpFired) { lpFired = false; return; } ui.todayTab = 'habits'; render(); } }, 'عادت‌های تکی (' + fa(prog.logged) + ' از ' + fa(prog.total) + ')', dot('habits')));
     root.append(tabBar);
     if (ui.todayTab === 'chains') {
       root.append(chainSortBar());

@@ -276,6 +276,7 @@
     if (legacyTheme[st.theme]) { s.settings.theme = legacyTheme[st.theme][0]; s.settings.themeMode = legacyTheme[st.theme][1]; }
     else { s.settings.theme = palettes.indexOf(st.theme) >= 0 ? st.theme : 'blue'; s.settings.themeMode = modes.indexOf(st.themeMode) >= 0 ? st.themeMode : (st.theme && st.theme !== 'blue' && legacyTheme[st.theme] === undefined && palettes.indexOf(st.theme) >= 0 && !st.themeMode ? 'light' : 'auto'); }
     s.settings.mapStyle = st.mapStyle === 'bar' ? 'bar' : 'grid';
+    s.settings.todayTab = st.todayTab === 'habits' ? 'habits' : 'chains'; // تب پیش‌فرض صفحه‌ی امروز
     const rs = Array.isArray(st.reasons) ? st.reasons.map((x) => String(x || '').trim().slice(0, 30)).filter((x, i, a) => x && a.indexOf(x) === i && x !== CONFIG.OTHER_REASON).slice(0, 12) : [];
     s.settings.reasons = rs.length ? rs : CONFIG.DEFAULT_REASONS.slice();
     // حالت انتقال از دفتر کاغذی: برای داده‌های قدیمی که دوره دارند، پایان‌یافته فرض می‌شود

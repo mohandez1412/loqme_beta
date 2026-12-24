@@ -417,3 +417,5 @@ textarea.input.amt { resize:none; overflow:hidden; line-height:1.6; min-height:4
 
 .sc { unicode-bidi: isolate; }
 .neg { color: var(--danger); direction: ltr; unicode-bidi: isolate; display: inline-block; font-weight: 700; }
+
+.tab-dot { opacity: .7; font-weight: 700; }
