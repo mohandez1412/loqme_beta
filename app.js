@@ -731,10 +731,17 @@
     const defTab = S.settings.todayTab === 'habits' ? 'habits' : 'chains';
     const tabNames = { chains: 'زنجیره‌ها', habits: 'عادت‌های تکی' };
     let lpTimer = null, lpFired = false;
+    const fireDefault = (code) => { if (lpFired) return; lpFired = true; clearTimeout(lpTimer); if (defTab === code) { toast('«' + tabNames[code] + '» همین الان پیش‌فرض است.'); return; } S.settings.todayTab = code; commit(); toast('«' + tabNames[code] + '» پیش‌فرض شد.', { label: 'برگردان', fn: () => { S.settings.todayTab = defTab; commit(); } }); };
+    let lpX = 0, lpY = 0;
+    const lpStart = (code, x, y) => { clearTimeout(lpTimer); lpFired = false; lpX = x; lpY = y; lpTimer = setTimeout(() => fireDefault(code), 600); };
+    const lpMove = (x, y) => { if (Math.abs(x - lpX) > 12 || Math.abs(y - lpY) > 12) clearTimeout(lpTimer); };
     const tabHold = (code) => ({
-      onpointerdown: () => { clearTimeout(lpTimer); lpFired = false; lpTimer = setTimeout(() => { lpFired = true; if (defTab === code) { toast('«' + tabNames[code] + '» همین الان پیش‌فرض است.'); return; } S.settings.todayTab = code; commit(); toast('«' + tabNames[code] + '» پیش‌فرض شد.', { label: 'برگردان', fn: () => { S.settings.todayTab = defTab; commit(); } }); }, 650); },
-      onpointerup: () => clearTimeout(lpTimer), onpointerleave: () => clearTimeout(lpTimer), onpointercancel: () => clearTimeout(lpTimer),
-      oncontextmenu: (e) => e.preventDefault(),
+      ontouchstart: (e) => { const t = e.touches[0]; lpStart(code, t.clientX, t.clientY); },
+      ontouchmove: (e) => { const t = e.touches[0]; lpMove(t.clientX, t.clientY); },
+      ontouchend: () => clearTimeout(lpTimer),
+      onmousedown: (e) => lpStart(code, e.clientX, e.clientY),
+      onmouseup: () => clearTimeout(lpTimer), onmouseleave: () => clearTimeout(lpTimer),
+      oncontextmenu: (e) => { e.preventDefault(); fireDefault(code); },
     });
     const dot = (code) => (defTab === code ? h('span', { class: 'tab-dot', 'aria-hidden': 'true', title: 'تب پیش‌فرض' }, ' •') : null);
     const doneCh = liveChains.filter((c) => C.chainProgress(S, date, c).complete).length;
