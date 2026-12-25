@@ -446,7 +446,7 @@
         const d = before[k] - el.getBoundingClientRect().top;
         if (Math.abs(d) > 2) el.animate([{ transform: 'translateY(' + d + 'px)' }, { transform: 'none' }], { duration: 320, easing: 'ease-out' });
       });
-    }, 5000);
+    }, 3500);
   }
   function safe(fn) {
     return function (e) {
@@ -2857,6 +2857,11 @@
       h('div', { class: 'notice' }, C.proUnlocked(S)
         ? 'سطح حرفه‌ای باز شده است. با باز شدن آن، «زنجیره عادت» در بخش عادت‌ها فعال می‌شود.'
         : fa(C.activeHabits(S).length) + ' از ' + fa(S.settings.proHabitCount) + ' عادت فعال برای باز شدن سطح حرفه‌ای. قابلیت‌های حالت حرفه‌ای بعداً اضافه می‌شود.'),
+      C.proUnlocked(S) ? h('div', { class: 'stack', style: 'gap:6px', id: 'chains-switch' },
+        h('p', { class: 'small muted' }, S.settings.chainsOff
+          ? 'زنجیره عادت‌ها غیرفعال است. زنجیره‌های ساخته‌شده نگه داشته می‌شوند؛ با فعال‌کردن دوباره برمی‌گردند.'
+          : 'می‌توانی زنجیره عادت‌ها را غیرفعال کنی: بخش آن پنهان می‌شود و زنجیره‌های ساخته‌شده نگه داشته می‌شوند، ولی در هشدارها نمی‌آیند.'),
+        h('button', { class: 'btn', type: 'button', id: 'chains-toggle', onclick: () => { S.settings.chainsOff = !S.settings.chainsOff; commit(); toast(S.settings.chainsOff ? 'زنجیره عادت‌ها غیرفعال شد.' : 'زنجیره عادت‌ها فعال شد.'); } }, S.settings.chainsOff ? 'فعال‌سازی زنجیره عادت‌ها' : 'غیرفعال‌سازی زنجیره عادت‌ها')) : null,
       err,
       h('button', {
         class: 'btn primary', type: 'button',
