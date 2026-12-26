@@ -1,0 +1,738 @@
+<!doctype html>
+<html lang="fa" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#F3F5FA">
+<link rel="icon" href="icon-192.png">
+<title>هدف‌نویسی|loqme</title>
+<meta name="claude:search" content="ماژول هدف‌نویسی برای برنامهٔ عادت‌سازی لقمه. جدول اهداف سه‌ماهه در سه بخش ارتباط با خدا، کسب‌وکار و تفریحات، محاسبهٔ ماهانه با تیک و دایره و ضربدر، و جدول اهداف سالانه که بعد از سه دورهٔ موفق باز می‌شود. نوار تب پایین و ظاهر مشابه برنامهٔ اصلی.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* همان توکن‌های رنگ برنامهٔ اصلی (تم آبی پیش‌فرض) تا ادغام بعدی بدون تغییر ظاهر انجام شود */
+:root{--bg:#F3F5FA;--surface:#FFFFFF;--surface-2:#EBEEF6;--fg:#151A2D;--muted:#566078;--line:#DCE1EC;--accent:#0F2E6E;--accent-fg:#FFFFFF;--accent-soft:#E3E8FB;--danger:#B3282B;--danger-soft:#FBE3E3;--s-small:#11764A;--s-small-bg:#DDF3E7;--s-special:#876000;--s-special-bg:#FAEEC6;--s-emerg:#A5440B;--s-emerg-bg:#FCE4D2;--s-failed:#AE282B;--s-failed-bg:#FADCDC;--shadow:0 1px 2px rgba(21,26,45,.06),0 8px 24px rgba(21,26,45,.06);--font:'Vazirmatn','Vazir',Tahoma,'DejaVu Sans',system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root{--bg:#0E1120;--surface:#171B2F;--surface-2:#1F243C;--fg:#ECEFF9;--muted:#9BA4BF;--line:#2B3150;--accent:#8EA3FF;--accent-fg:#0E1120;--accent-soft:#242B54;--danger:#FF7B7F;--danger-soft:#3F1D22;--s-small:#4FD992;--s-small-bg:#153627;--s-special:#F2C95A;--s-special-bg:#3A3213;--s-emerg:#FF9D5E;--s-emerg-bg:#402716;--s-failed:#FF8084;--s-failed-bg:#412024;--shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.3);color-scheme:dark}}
+</style>
+<link rel="stylesheet" href="style.css">
+<style>
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:400 16px/1.65 var(--font);direction:rtl;text-align:right;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));-webkit-tap-highlight-color:transparent}
+button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:8px}
+h1,h2,h3,p{margin:0}
+#app{max-width:640px;margin:0 auto;padding-bottom:104px}
+#topbar{padding:calc(20px + env(safe-area-inset-top,0px)) 4px 12px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+#topbar h1{font-size:24px;font-weight:700}#topbar .sub{color:var(--muted);font-size:14px}
+.stack{display:flex;flex-direction:column;gap:14px;min-width:0}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-width:0}.grow{flex:1 1 auto;min-width:0}
+.muted{color:var(--muted)}.small{font-size:14px}.tiny{font-size:12.5px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:var(--shadow);min-width:0}
+.card h2{font-size:17px;font-weight:700}
+.sub-card{background:var(--surface-2);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:10px}
+.notice{background:var(--accent-soft);border-radius:12px;padding:10px 14px;font-size:14px}
+.notice.warn{background:var(--s-special-bg);color:var(--s-special)}.notice.err{background:var(--danger-soft);color:var(--danger)}
+.btn{appearance:none;border:1px solid var(--line);background:var(--surface);color:var(--fg);min-height:46px;padding:8px 16px;border-radius:12px;font-weight:500;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn:active{transform:translateY(1px)}.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:700}
+.btn.danger{color:var(--danger);border-color:var(--danger);background:transparent}.btn.sm{min-height:38px;padding:4px 12px;font-size:14px;border-radius:10px}.btn.block{width:100%}
+.chip{display:inline-flex;font-size:12.5px;padding:2px 10px;border-radius:999px;background:var(--surface-2);color:var(--muted);white-space:nowrap}
+.chip.pro{background:var(--accent-soft);color:var(--accent);font-weight:700}
+.input,select.input{width:100%;min-height:46px;padding:8px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--fg)}
+textarea.input{min-height:64px;resize:vertical;line-height:1.5}
+.input:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 3px var(--accent-soft)}
+.field{display:flex;flex-direction:column;gap:6px;min-width:0}.field>label{font-size:14px;color:var(--muted);font-weight:500}
+.meter{height:10px;border-radius:999px;background:var(--surface-2);overflow:hidden}.meter>i{display:block;height:100%;background:var(--accent);border-radius:999px}
+.pct{font-size:26px;font-weight:700;line-height:1}
+.sc{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:13.5px}
+th,td{border:1px solid var(--line);padding:6px 8px;vertical-align:top;text-align:right}th{background:var(--surface-2);font-weight:700}td.c{text-align:center}
+.cell{width:46px;height:46px;font-size:20px;border-radius:12px;border:1.5px solid var(--line);background:var(--surface)}
+.cell.s1{background:var(--s-small-bg);border-color:var(--s-small);color:var(--s-small)}
+.cell.s2{background:var(--s-special-bg);border-color:var(--s-special);color:var(--s-special)}
+.cell.s3{background:var(--s-failed-bg);border-color:var(--s-failed);color:var(--s-failed)}
+textarea.mono{width:100%;min-height:120px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;direction:ltr;text-align:left}
+#tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--surface);border-top:1px solid var(--line);padding:6px max(8px,env(safe-area-inset-left,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-right,0px));display:flex;justify-content:center}
+#tabs .inner{display:grid;grid-template-columns:repeat(3,1fr);width:100%;max-width:640px;gap:2px;direction:rtl}
+.tab{appearance:none;background:transparent;border:0;border-radius:12px;min-height:54px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--muted);font-size:12px;font-weight:500}
+.tab svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tab[aria-current="page"]{color:var(--accent);font-weight:700;background:var(--accent-soft)}
+#toast{position:fixed;z-index:60;left:50%;transform:translateX(-50%);bottom:calc(86px + env(safe-area-inset-bottom,0px));background:var(--fg);color:var(--bg);padding:10px 18px;border-radius:999px;font-size:14px;max-width:calc(100vw - 32px);opacity:0;pointer-events:none;transition:opacity .18s}#toast.show{opacity:1}
+.tg{appearance:none;border:1px solid var(--line);background:var(--surface);color:var(--muted);padding:4px 12px;border-radius:999px;font-size:13px;min-height:38px}
+.tg.on{background:var(--accent-soft);border-color:var(--accent);color:var(--accent);font-weight:700}
+.pills{display:flex;gap:6px;flex-wrap:wrap}.pills .tg{flex:1;min-width:64px;min-height:44px;border-radius:12px;font-size:14px}
+.chip.s1{background:var(--s-small-bg);color:var(--s-small);font-weight:700}.chip.s2{background:var(--s-special-bg);color:var(--s-special);font-weight:700}.chip.s3{background:var(--s-failed-bg);color:var(--s-failed);font-weight:700}
+.errl{color:var(--danger);font-size:13px}.hint{color:var(--muted);font-size:13px}
+.chk{display:flex;gap:10px;align-items:center;min-height:40px}.chk input{width:22px;height:22px;accent-color:var(--accent)}
+.sub-card .field{margin-top:2px}
+.annual{border-collapse:separate;border-spacing:6px}.annual th,.annual td{border:0;padding:0;background:transparent}
+.mh{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:132px;padding:10px 6px;border-radius:16px;color:#2b2b2b;text-align:center}.mh b{font-size:14px}.mh span{font-size:11.5px;line-height:1.4}
+.annual td.stk{padding:10px;border-radius:16px;min-width:190px}.annual .stk{position:sticky;right:0;z-index:2}.annual th.stk{background:var(--surface)}
+.annual select.input{background:var(--surface-2);border-color:transparent;border-radius:12px}
+.annual td.stk{padding:0;min-width:48px}
+.rl{display:flex;align-items:center;justify-content:center;min-height:62px;min-width:44px;border-radius:14px;color:#2b2b2b;font-weight:700}
+.ac{width:100%;min-width:132px;min-height:62px;border-radius:14px;border:1.5px dashed var(--line);background:var(--surface-2);color:var(--muted);font-size:20px}
+.ac.f{border:0;color:#2b2b2b;font-size:12.5px;line-height:1.4;padding:6px;text-align:center}.ac.f b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.dlg-bg{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:50;display:flex;align-items:flex-end;justify-content:center}
+.dlg{background:var(--surface);width:100%;max-width:640px;border-radius:20px 20px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px));max-height:90vh;overflow:auto;display:flex;flex-direction:column;gap:12px}
+.rl.cat{flex-direction:column;min-width:104px;padding:8px;text-align:center;font-size:13.5px;line-height:1.4;gap:2px;align-self:stretch}
+.cell-stack{display:flex;flex-direction:column;gap:6px}.ac.add{min-height:40px}
+.col-ctl{display:flex;flex-direction:column;gap:6px;min-width:120px}
+.frame{background:var(--surface);border:2px solid var(--line);border-radius:18px;padding:12px;display:flex;flex-direction:column;gap:10px;box-shadow:var(--shadow)}
+.fgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.fcol{display:flex;flex-direction:column;gap:8px;min-width:0}
+.mh.sm{min-width:0;padding:6px;font-size:13px;border-radius:12px;font-weight:700}.frame .ac{min-width:0}.frame .ac.f{font-size:12px;padding:6px 4px}
+.fh{appearance:none;border:0;background:transparent;display:flex;align-items:center;gap:8px;flex-wrap:wrap;width:100%;padding:0;text-align:right;min-height:40px}.fh .arr{margin-inline-start:auto;color:var(--muted);font-size:18px}
+.fsum{color:var(--muted);font-size:13px}.frame:not(.folded) .fsum{display:none}.frame.folded .fgrid{display:none}
+.kic{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;flex:none}.kic svg{width:14px;height:14px;stroke:#fff;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.kic.habit{background:#3B6FD4}.kic.activity{background:#D9831F}.kl{display:flex;align-items:center;justify-content:center;gap:4px}
+.chip.kc{display:inline-flex;align-items:center;gap:5px;padding:2px 10px 2px 4px;color:var(--fg)}.kc.habit{background:rgba(59,111,212,.2)}.kc.activity{background:rgba(217,131,31,.22)}
+.tg{display:inline-flex;align-items:center;justify-content:center;gap:6px}
+
+.chip.sp{display:inline-flex;align-items:center;gap:0;padding:0;background:var(--surface-2)}.spb,.spx{appearance:none;border:0;background:transparent;color:var(--fg);padding:4px 10px;min-height:36px;font-size:13px}
+.chip.sp.done .spb{text-decoration:line-through;color:var(--muted)}.fspare{border-top:1px dashed var(--line);padding-top:8px}.frame.folded .fspare{display:none}
+@page{size:A4 landscape;margin:10mm}
+@media print{
+:root{--bg:#fff;--surface:#fff;--surface-2:#f2f2f2;--fg:#111;--muted:#444;--line:#bbb;--accent:#2C49B5;--accent-soft:#E3E8FB;--shadow:none;color-scheme:light}
+body{background:#fff;padding:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}#app{max-width:none;padding-bottom:0}
+#tabs,#toast,#dlg,.nop,.notice,.sp-in,.sp-add,.ac.add,.fh .arr,.fsum{display:none!important}
+.frame{break-inside:avoid;box-shadow:none;margin-bottom:8px}.frame.folded .fgrid{display:grid!important}.frame.folded .fspare{display:flex!important}
+.fcol{border:1px dashed #bbb;border-radius:12px;padding:4px}.cell-stack{min-height:70px}.fh{pointer-events:none}}
+.occ{background:var(--surface)}.occ .om{width:76px;vertical-align:middle;text-align:center;color:#2b2b2b}.occ .od{width:72px;text-align:center;white-space:nowrap}.occ tr.first>*{border-top:2px solid var(--muted)}.occ tr.multi td{background:var(--accent-soft)}
+.det{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font-size:11px;font-weight:400;overflow-wrap:anywhere}@media print{.det{display:block}}
+@media print{body{font-size:11px;line-height:1.35}#topbar{padding:0}#topbar h1{font-size:15px}.stack{gap:4px}.po{margin:0}
+.frame{padding:5px;gap:3px;border-radius:10px;margin:0}.fh{min-height:0}.fh .chip{font-size:10px!important}.fgrid{gap:4px}.fcol{gap:3px;padding:2px}.cell-stack{min-height:0;gap:3px}
+.mh.sm{padding:1px;font-size:11px;flex-direction:row;justify-content:center;gap:8px}.mh.sm b{font-size:11px}.mh.sm span{font-size:9px}
+.frame .ac.f{min-height:0;padding:2px 4px;font-size:10px;line-height:1.3;border-radius:8px}.ac .det{font-size:9px}.kl{font-size:9px}.kl .kic{width:11px;height:11px}.kl .kic svg{width:8px;height:8px}
+.frame .fspare{padding-top:2px}.frame .fspare:has(.sp-add){display:none}.frame .fspare .hint{display:none}.chip.sp .spb{min-height:0;padding:0 6px;font-size:10px}}
+.po{display:none}
+@media print{body>div#app{display:block!important}#topbar .back,#lock-ov{display:none!important}}
+.back{text-decoration:none;margin-inline-start:auto}
+@media print{.po{display:block!important;font-weight:700;margin-bottom:6px}}
+.gear{appearance:none;border:1px solid var(--line);background:var(--surface);color:var(--fg);width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center}
+.gear svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+@media print{#topbar .gear{display:none!important}}
+</style></head>
+<body>
+<div id="app"><header id="topbar"><h1>اهداف سه‌ماهه</h1><a class="btn sm back" href="index.html">لقمه</a><button id="gear" class="gear" type="button" aria-label="تنظیمات"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 0 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 0 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 0 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 0 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></header><main id="view"></main></div>
+<nav id="tabs" aria-label="بخش‌های هدف‌نویسی"><div class="inner"></div></nav>
+<div id="dlg"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="version.js"></script>
+<script src="core.js"></script>
+<script src="data.js"></script>
+<script>
+(() => {
+  /* ماژول مستقل هدف‌نویسی؛ کلید ذخیره هم‌نام‌گذاری برنامهٔ اصلی است (loqme:...) */
+  const KEY = 'loqme:goals', A = ['ارتباط با خدا', 'کسب‌وکار', 'تفریحات'], KN = { habit: 'عادت', activity: 'فعالیت' }, MARK = ['·', '✓', '○', '✗'];
+  const CAUSES = [['کمال‌گرایی', 'برنامه را دست‌پایین‌تر و بر اساس ۸۰٪ توان بنویس.'], ['عدم واقع‌بینی در استراحت/بیماری', 'برای استراحت و بیماری ظرفیت خالی بگذار.'],
+    ['تخمین اشتباه زمان', 'زمان را با نمونه‌گیری بسنج (مثلا ۵ صفحه) و میانگین بگیر.'], ['کمبود اطلاعات دربارهٔ هدف', 'پیش از نوشتن هدف، دربارهٔ آن تحقیق کن.'],
+    ['حادثهٔ پیش‌بینی‌نشده', '۲۰٪ ظرفیت را برای پیشامدها خالی بگذار.'], ['سنگین‌شدن ماه با انتقالی‌ها', 'انتقالی‌ها را بین ماه‌ها پخش کن.']];
+  const STR = ['دست‌پایین گرفتن برنامه', 'جزئی‌نویسی دقیق', 'انتخاب عادت‌های غیرزمانی', 'توازن بین ماه‌ها', 'کار زاپاس', 'استفادهٔ به‌موقع از لقمهٔ ویژه/اضطراری'];
+  const SRCN = { manual: 'دستی (عادت جدید)', current: 'از عادت‌های فعلی', alef: 'از جدول الف', library: 'از کتابخانهٔ عادت‌ها' };
+  const blankNotes = () => ({ strong: '', weak: '', sCh: [], taw: [false, false] });
+  const blank = () => ({ v: 2, goals: [], calc: {}, notes: blankNotes(), hist: [] });
+  const SRC = {}; /* نقطهٔ اتصال به برنامهٔ اصلی: SRC.current/alef/library = () => [{id,name,start,final,when}] */
+  let S = blank();
+  try { const r = JSON.parse(localStorage.getItem(KEY) || 'null'); if (r) S = Object.assign(blank(), r); } catch (e) { /* ignore */ }
+  function norm() {
+    S.notes = Object.assign(blankNotes(), S.notes);
+    S.goals.forEach((g) => { if (!g.k) { g.k = g.t === 2 ? 'activity' : 'habit'; delete g.t; } g.det = g.det || {}; g.src = g.src || { k: 'manual' }; g.m = g.m || ['', '', '']; });
+    if (!S.v || S.v < 2) S.v = 2;
+  }
+  norm();
+  const ui = { tab: 'goals', confirmEnd: false, edit: null, cm: 0, fold: {} };
+  const dr = () => !!ui.draft && ui.tab === 'goals';
+  const list = () => (dr() ? (S.next = S.next || []) : S.items);
+  const setList = (v) => { if (dr()) S.next = v; else S.items = v; };
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* ignore */ } };
+  const fa = (n) => Number(n).toLocaleString('fa');
+  const uid = () => 'g' + Date.now().toString(36) + Math.floor(Math.random() * 1e4).toString(36);
+  const $ = (s) => document.querySelector(s);
+  function h(tag, attrs, ...kids) {
+    const e = document.createElement(tag); const a = attrs || {};
+    for (const n in a) { const v = a[n];
+      if (n === 'class') e.className = v; else if (n.indexOf('on') === 0) e.addEventListener(n.slice(2), v);
+      else if (n !== 'value' && v !== false && v != null) e.setAttribute(n, v); }
+    (function add(x) { x.forEach((c) => { if (Array.isArray(c)) add(c); else if (c != null && c !== false) e.append(c.nodeType ? c : document.createTextNode(c)); }); })(kids);
+    if ('value' in a) e.value = a.value; return e;
+  }
+  function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toast.k); toast.k = setTimeout(() => t.classList.remove('show'), 2200); }
+  const okRounds = () => S.hist.filter((x) => x.ok).length;
+  const maxArea = () => [3, 4, 5][Math.min(okRounds() + (dr() && pctOf(S.items) >= 80 ? 1 : 0), 2)];
+  const toggle = (arr, v) => { const i = arr.indexOf(v); if (i < 0) arr.push(v); else arr.splice(i, 1); };
+
+  /* ---------- خانه‌های جدول: هر خانه = یک دسته × یک ماه ---------- */
+  const CC = ['#FAD7D3', '#DDEBD6', '#E1E4F5'];
+  const MC = ['#F8C4C0', '#FBDCB8', '#CDE3C5', '#FCE9B8', '#D5D5D5', '#D6D9F0', '#E3BDD0', '#FDD6BC', '#C9E8E0', '#BDB9CB', '#EFCBF0', '#F3DFD8'];
+  const NM = () => 3;
+  const CB = ['#E5958E', '#8DB67F', '#8E9AD6'];
+  const ICO = { habit: '<svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.5-5.8"/><path d="M20 4v4h-4"/></svg>', activity: '<svg viewBox="0 0 24 24"><path d="M6 21V4"/><path d="M6 5h11l-2.5 4 2.5 4H6"/></svg>' };
+  const ico = (k) => { const e = h('span', { class: 'kic ' + k }); e.innerHTML = ICO[k]; return e; };
+  const kchip = (k) => h('span', { class: 'chip kc ' + k }, ico(k), KN[k]);
+
+  /* ---------- تقویم: شمسی / قمری / هر دو (دوره همیشه از اول ماه شروع می‌شود) ---------- */
+  const PM = ['فروردین', 'اردیبهشت', 'خرداد', 'تیر', 'مرداد', 'شهریور', 'مهر', 'آبان', 'آذر', 'دی', 'بهمن', 'اسفند'];
+  const LM = ['محرم', 'صفر', 'ربیع الاول', 'ربیع الثانی', 'جمادی الاول', 'جمادی الثانی', 'رجب', 'شعبان', 'رمضان', 'شوال', 'ذیقعده', 'ذیحجه'];
+  const DAY = 864e5, FM = {}, faY = (n) => Number(n).toLocaleString('fa', { useGrouping: false });
+  function cparts(dt, cal) {
+    const f = FM[cal] || (FM[cal] = new Intl.DateTimeFormat('en-u-ca-' + cal + '-nu-latn', { year: 'numeric', month: 'numeric', day: 'numeric', timeZone: 'UTC' }));
+    const o = {}; f.formatToParts(dt).forEach((p) => { if (p.type === 'year' || p.type === 'relatedYear') o.y = +p.value; else if (p.type === 'month') o.m = +p.value; else if (p.type === 'day') o.d = +p.value; }); return o;
+  }
+  const jparts = (dt) => { if (!window.Core) return cparts(dt, 'persian'); const j = window.Core.toJalali(dt.toISOString().slice(0, 10)); return { y: j.jy, m: j.jm, d: j.jd }; }, lparts0 = (dt) => cparts(dt, 'islamic-umalqura');
+  const todayUTC = () => { const n = new Date(); return Date.UTC(n.getFullYear(), n.getMonth(), n.getDate(), 12); };
+  const addM = (y, m, n) => { const ix = y * 12 + m - 1 + n; return [Math.floor(ix / 12), ix % 12 + 1]; };
+  function monthStartC(cal, y, m) {
+    if (cal === 'persian' && window.Core) return Date.parse(window.Core.fromJalali(y, m, 1) + 'T12:00:00Z');
+    let t = todayUTC(); const avg = cal === 'persian' ? 30.44 : 29.53;
+    for (let i = 0; i < 400; i++) {
+      const p = cal === 'persian' ? jparts(new Date(t)) : cparts(new Date(t), cal), dm = (y - p.y) * 12 + (m - p.m);
+      if (dm > 1 || dm < -1) t += Math.round(dm * avg) * DAY; else if (dm) t += (dm > 0 ? 1 : -1) * DAY; else if (p.d !== 1) t -= (p.d - 1) * DAY; else return t;
+    }
+    return t;
+  }
+  const jMonthStart = (y, m) => monthStartC('persian', y, m), LC = {};
+  const lunarStart = (y, m) => { const o = S.cx && S.cx.ov && S.cx.ov[y + '-' + m]; if (o) return o; const k = y + '-' + m; return LC[k] || (LC[k] = monthStartC('islamic-umalqura', y, m)); };
+  function lparts(t) {
+    const p = lparts0(new Date(t));
+    for (const q of [addM(p.y, p.m, -1), [p.y, p.m], addM(p.y, p.m, 1)]) { const s = lunarStart(q[0], q[1]), n = addM(q[0], q[1], 1);
+      if (t >= s && t < lunarStart(n[0], n[1])) return { y: q[0], m: q[1], d: Math.round((t - s) / DAY) + 1 }; }
+    return p;
+  }
+  function cx() {
+    if (!S.cx) { const t = todayUTC(), j = jparts(new Date(t)), l = lparts0(new Date(t));
+      S.cx = { mode: 'solar', sy: S.start ? S.start.y : j.y, sm: S.start ? S.start.m : j.m, ly: l.y, lm: l.m, ov: {} }; save(); }
+    return S.cx;
+  }
+  const base = () => { const c = cx(), L = c.mode === 'lunar', o = []; let [y, m] = addM(L ? c.ly : c.sy, L ? c.lm : c.sm, dr() ? 3 : 0); for (let i = 0; i < 3; i++) { o.push([y, m]); const n = addM(y, m, 1); y = n[0]; m = n[1]; } return o; };
+  const mname = (i) => (cx().mode === 'lunar' ? LM : PM)[base()[i][1] - 1];
+  let PC = { k: '', v: null };
+  function periods() {
+    const c = cx(), k = JSON.stringify([c, dr()]); if (PC.k === k) return PC.v;
+    const f = c.mode === 'lunar' ? lunarStart : jMonthStart;
+    const v = base().map((b) => { const n = addM(b[0], b[1], 1); return [f(b[0], b[1]), f(n[0], n[1]) - DAY]; }); PC = { k, v }; return v;
+  }
+  const jf = (t) => { const p = jparts(new Date(t)); return fa(p.d) + ' ' + PM[p.m - 1]; };
+  const jfull = (t) => jf(t) + ' ' + faY(jparts(new Date(t)).y);
+  const lf = (t) => { const p = lparts(t); return fa(p.d) + ' ' + LM[p.m - 1]; };
+  const sub = (i) => { const c = cx(), p = periods()[i]; return c.mode === 'solar' ? '' : '(' + (c.mode === 'lunar' ? jf(p[0]) + ' - ' + jf(p[1]) : lf(p[0]) + ' - ' + lf(p[1])) + ')'; };
+  const prng = (i) => { const p = periods()[i]; return jf(p[0]) + ' - ' + jf(p[1]) + (cx().mode === 'both' ? ' (' + lf(p[0]) + ' - ' + lf(p[1]) + ')' : ''); };
+  const fullRange = () => { const p = periods(); return jfull(p[0][0]) + ' تا ' + jfull(p[2][1]); };
+  function advanceStart() { const c = cx(), L = c.mode === 'lunar', n = addM(L ? c.ly : c.sy, L ? c.lm : c.sm, 3); if (L) { c.ly = n[0]; c.lm = n[1]; } else { c.sy = n[0]; c.sm = n[1]; } }
+  /* هر ماه قمری تاریخ شروع مستقل خودش را دارد؛ طول ماه بین ۲۸ تا ۳۱ مجاز است (معمول ۲۹ یا ۳۰) */
+  const okLen = (n) => n >= 28 && n <= 31;
+  function lenOk(y, m, s) { const pv = addM(y, m, -1), nx = addM(y, m, 1); return okLen((s - lunarStart(pv[0], pv[1])) / DAY) && okLen((lunarStart(nx[0], nx[1]) - s) / DAY); }
+  function setLStart(y, m, s) { if (!lenOk(y, m, s)) { toast('طول ماه نمی‌تواند خارج از ۲۸ تا ۳۱ روز شود'); return; } cx().ov[y + '-' + m] = s; save(); render(); }
+  function resetL(y, m) { const k = y + '-' + m, o = cx().ov[k]; if (!o) return; delete cx().ov[k]; if (!lenOk(y, m, lunarStart(y, m))) { cx().ov[k] = o; toast('با بازگشت، طول ماه‌های کناری نامعتبر می‌شود'); return; } save(); render(); }
+  function lmonths() {
+    const p = periods(), a = lparts(p[0][0]), b = lparts(p[2][1]), out = []; let y = a.y, m = a.m;
+    for (let i = 0; i < 8; i++) { out.push([y, m]); if (y === b.y && m === b.m) break; const n = addM(y, m, 1); y = n[0]; m = n[1]; }
+    const n = addM(y, m, 1); out.push([n[0], n[1]]); return out;
+  }
+  function lunarAdj() {
+    const c = cx(), tl = lparts(todayUTC()), st = { d: tl.d, m: tl.m, y: tl.y };
+    const head = h('button', { class: 'btn sm', type: 'button', onclick: () => { ui.lc = !ui.lc; render(); } }, (ui.lc ? '▾ ' : '▸ ') + 'تنظیم تقویم قمری با تقویم رسمی');
+    if (!ui.lc) return head;
+    const ss = (val, opts, f) => h('select', { class: 'input', style: 'flex:1;min-width:80px', value: String(val), onchange: (e) => f(+e.target.value) }, opts.map((o) => h('option', { value: String(o[0]) }, o[1])));
+    const cy = lparts0(new Date(todayUTC())).y;
+    return h('div', { class: 'stack' }, head,
+      h('div', { class: 'sub-card' }, h('b', {}, 'تاریخ قمری امروز طبق تقویم رسمی'),
+        h('div', { class: 'row' }, ss(st.d, Array.from({ length: 30 }, (_, i) => [i + 1, fa(i + 1)]), (v) => { st.d = v; }), ss(st.m, LM.map((x, i) => [i + 1, x]), (v) => { st.m = v; }), ss(st.y, [cy - 1, cy, cy + 1].map((y) => [y, faY(y)]), (v) => { st.y = v; })),
+        h('button', { class: 'btn sm primary', type: 'button', onclick: () => setLStart(st.y, st.m, todayUTC() - (st.d - 1) * DAY) }, 'امروز را تنظیم کن')),
+      lmonths().map((b) => { const s = lunarStart(b[0], b[1]), n = addM(b[0], b[1], 1), len = Math.round((lunarStart(n[0], n[1]) - s) / DAY), ov = !!c.ov[b[0] + '-' + b[1]];
+        return h('div', { class: 'sub-card' }, h('div', { class: 'row' }, h('b', { class: 'grow' }, LM[b[1] - 1] + ' ' + faY(b[0])), ov ? h('span', { class: 'chip s2' }, 'اصلاح‌شده') : null, len !== 29 && len !== 30 ? h('span', { class: 'chip s3' }, 'طول غیرمعمول') : null),
+          h('p', { class: 'small' }, '۱ ' + LM[b[1] - 1] + ' = ' + jfull(s) + ' · ' + fa(len) + ' روزه'),
+          h('div', { class: 'row' }, h('button', { class: 'btn sm', type: 'button', onclick: () => setLStart(b[0], b[1], s - DAY) }, '− ۱ روز'), h('button', { class: 'btn sm', type: 'button', onclick: () => setLStart(b[0], b[1], s + DAY) }, '+ ۱ روز'),
+            ov ? h('button', { class: 'btn sm', type: 'button', onclick: () => resetL(b[0], b[1]) }, 'بازگشت') : null)); }),
+      h('p', { class: 'hint' }, 'هر ماه تاریخ شروع جدا ذخیره می‌شود؛ تنظیم یک ماه شروع ماه‌های دیگر را تغییر نمی‌دهد. فقط روز آخر ماه قبل با شروع ماه بعد جابه‌جا می‌شود. طول معمول ماه ۲۹ یا ۳۰ روز است؛ اگر ۲۸ یا ۳۱ شد، ماه کناری را هم اصلاح کن. آخرین ردیف، ماه بعد از دوره است.'));
+  }
+  function calCard() {
+    const c = cx(), L = c.mode === 'lunar', t = todayUTC(), cy = lparts0(new Date(t)).y, jy = jparts(new Date(t)).y;
+    const rng = (a, z) => { const o = []; for (let y = a; y <= z; y++) o.push(y); return o; };
+    const sel = (val, opts, on) => h('select', { class: 'input', style: 'flex:1;min-width:84px', value: String(val), onchange: (e) => { on(+e.target.value); save(); render(); } }, opts.map((o) => h('option', { value: String(o[0]) }, o[1])));
+    const mn = (L ? LM : PM).map((x, i) => [i + 1, x]), yrs = L ? rng(Math.min(cy - 1, c.ly), Math.max(cy + 2, c.ly)) : rng(Math.min(jy - 1, c.sy), Math.max(jy + 3, c.sy));
+    return h('div', { class: 'card stack nop' }, h('h2', {}, 'تقویم و ماه شروع'),
+      h('div', { class: 'pills' }, [['solar', 'شمسی'], ['lunar', 'قمری'], ['both', 'هر دو']].map((x) => h('button', { class: 'tg' + (c.mode === x[0] ? ' on' : ''), type: 'button', onclick: () => { c.mode = x[0]; save(); render(); } }, x[1]))),
+      h('div', { class: 'field' }, h('label', {}, L ? 'ماه قمری شروع' : 'ماه شمسی شروع'), h('div', { class: 'row' }, sel(L ? c.lm : c.sm, mn, (v) => { if (L) c.lm = v; else c.sm = v; }), sel(L ? c.ly : c.sy, yrs.map((y) => [y, faY(y)]), (v) => { if (L) c.ly = v; else c.sy = v; }))),
+      h('p', { class: 'hint' }, 'هر دوره از اول ماه شروع می‌شود: ' + [0, 1, 2].map(mname).join('، ') + ' · ' + fullRange()), c.mode !== 'solar' ? lunarAdj() : null);
+  }
+
+  const keyOf = (it) => it.cat + '|' + it.k + '|' + (it.n || '').trim();
+  const inMonth = (col, cat, skip) => list().filter((i) => i.col === col && (cat == null || i.cat === cat) && i.id !== skip).length;
+  function migrate() { /* تبدیل ساختار قدیمی (هدف با برنامهٔ ماهانه) به خانه‌های جدول */
+    S.items = S.items || []; S.nm = S.nm || 3; if (S.v >= 3) return;
+    (S.goals || []).forEach((g) => { for (let m = 0; m < 3; m++) { if (!(g.m && (g.m[m] || '').trim())) continue; const id = uid();
+      S.items.push({ id, cat: g.a, col: m, k: g.k, n: g.n, src: g.src || { k: 'manual' }, det: g.m[m] }); const c = (S.calc || {})[g.id]; if (c && c[m] && typeof c[m] === 'object') S.calc[id] = c[m]; } delete S.calc[g.id]; });
+    S.goals = []; S.v = 3; save();
+  }
+  migrate();
+
+  /* مناسبت‌های پیش‌فرض (پیشنهادی، نه از جزوه): [ماه قمری، روز، تا روز، عنوان]؛ روز 0 = کل ماه */
+  const DEF_OCC = [[1,1,10,'دههٔ اول محرم، عزاداری امام حسین (ع)'],[1,9,0,'تاسوعا'],[1,10,0,'عاشورا'],[1,25,0,'شهادت امام سجاد (ع)'],
+    [2,20,0,'اربعین حسینی'],[2,28,0,'رحلت پیامبر (ص) و شهادت امام حسن (ع)'],[2,29,30,'شهادت امام رضا (ع) (آخر صفر)'],
+    [3,8,0,'شهادت امام حسن عسکری (ع)'],[3,12,17,'هفتهٔ وحدت'],[3,17,0,'ولادت پیامبر (ص) و امام صادق (ع)'],
+    [4,8,0,'ولادت امام حسن عسکری (ع)'],[4,10,0,'وفات حضرت معصومه (س)'],
+    [5,5,0,'ولادت حضرت زینب (س)'],[5,13,15,'ایام فاطمیه (اول)'],[6,1,3,'ایام فاطمیه (دوم)'],[6,3,0,'شهادت حضرت فاطمه (س)'],[6,13,0,'وفات حضرت ام‌البنین (س)'],[6,20,0,'ولادت حضرت فاطمه (س)'],
+    [7,0,0,'ماه رجب'],[7,1,0,'ولادت امام باقر (ع)'],[7,3,0,'شهادت امام هادی (ع)'],[7,10,0,'ولادت امام جواد (ع)'],[7,13,0,'ولادت امام علی (ع)'],[7,13,15,'ایام‌البیض و اعتکاف'],[7,15,0,'وفات حضرت زینب (س)'],[7,25,0,'شهادت امام کاظم (ع)'],[7,27,0,'مبعث پیامبر (ص)'],
+    [8,0,0,'ماه شعبان'],[8,3,0,'ولادت امام حسین (ع)'],[8,4,0,'ولادت حضرت عباس (ع)'],[8,5,0,'ولادت امام سجاد (ع)'],[8,11,0,'ولادت حضرت علی‌اکبر (ع)'],[8,15,0,'ولادت امام زمان (عج)'],
+    [9,0,0,'ماه رمضان'],[9,10,0,'وفات حضرت خدیجه (س)'],[9,15,0,'ولادت امام حسن (ع)'],[9,19,23,'شب‌های قدر (۱۹، ۲۱ و ۲۳)'],[9,19,0,'ضربت خوردن امام علی (ع)'],[9,21,0,'شهادت امام علی (ع)'],
+    [10,1,0,'عید فطر'],[10,25,0,'شهادت امام صادق (ع)'],
+    [11,1,0,'ولادت حضرت معصومه (س)'],[11,11,0,'ولادت امام رضا (ع)'],[11,29,30,'شهادت امام جواد (ع) (آخر ذیقعده)'],
+    [12,1,10,'دههٔ اول ذیحجه'],[12,1,0,'ازدواج امام علی (ع) و حضرت فاطمه (س)'],[12,7,0,'شهادت امام باقر (ع)'],[12,9,0,'روز عرفه'],[12,10,0,'عید قربان'],[12,15,0,'ولادت امام هادی (ع)'],[12,18,0,'عید غدیر'],[12,24,0,'روز مباهله']];
+  /* هشدار و پیشنهاد (پیشنهادی، نه از جزوه): عنوان مناسبت: [متن هشدار، دسته، نوع، عنوان هدف] */
+  const DEF_SUG = {
+    'دههٔ اول محرم، عزاداری امام حسین (ع)': ['مجالس عزاداری وقت می‌برد؛ برنامه را سبک‌تر بنویس.', 0, 'habit', 'زیارت عاشورا'],
+    'اربعین حسینی': ['اگر راهی سفر اربعین هستی، آن روزها را خالی بگذار.', 2, 'activity', 'زیارت اربعین'],
+    'ولادت پیامبر (ص) و امام صادق (ع)': ['', 2, 'activity', 'دیدار خانوادگی عید'],
+    'ایام فاطمیه (دوم)': ['', 0, 'activity', 'مطالعهٔ خطبهٔ فدکیه'],
+    'ماه رجب': ['', 0, 'habit', 'استغفار روزانه'],
+    'ایام‌البیض و اعتکاف': ['اگر اعتکاف می‌روی، این سه روز را سبک بنویس.', 0, 'activity', 'اعتکاف'],
+    'مبعث پیامبر (ص)': ['', 0, 'activity', 'مطالعهٔ سیرهٔ پیامبر (ص)'],
+    'ماه شعبان': ['', 0, 'habit', 'صلوات شعبانیه'],
+    'ولادت امام زمان (عج)': ['', 0, 'habit', 'دعای عهد'],
+    'ماه رمضان': ['روزه‌داری توان و زمان را تغییر می‌دهد؛ برنامه را سبک‌تر بنویس.', 0, 'habit', 'تلاوت روزانهٔ قرآن'],
+    'شب‌های قدر (۱۹، ۲۱ و ۲۳)': ['شب‌بیداری دارد؛ برای روزهای بعدش کار سنگین نگذار.', 0, 'activity', 'احیای شب‌های قدر'],
+    'دههٔ اول ذیحجه': ['', 0, 'habit', 'نماز دههٔ اول ذیحجه'],
+    'عید غدیر': ['', 2, 'activity', 'اطعام و دیدار غدیر'] };
+  /* نسخهٔ ۱: افزودن مناسبت‌ها (یک‌بار، تا حذف‌ها برنگردد)؛ نسخهٔ ۲: هشدار و پیشنهاد فقط برای پیش‌فرض‌های دست‌نخورده */
+  function addSug() {
+    (S.occ || []).forEach((o) => { const g = DEF_SUG[o.title];
+      if (!g || !String(o.id).startsWith('def') || o.text || o.warn || o.sn) return;
+      Object.assign(o, { text: g[0], warn: !!g[0], cat: g[1], sk: g[2], sn: g[3] }); });
+    S.occSeed = 2; save();
+  }
+  /* شمسی (پیشنهادی): [ماه، روز، تا روز، عنوان، متن هشدار] */
+  const DEF_SOL = [[1,1,13,'عید و تعطیلات نوروز','دید و بازدید و سفر وقت می‌برد؛ برنامه را سبک‌تر بنویس.'],[1,12,0,'روز جمهوری اسلامی'],[1,13,0,'روز طبیعت'],[3,14,0,'رحلت امام خمینی (ره)'],[3,15,0,'قیام ۱۵ خرداد'],
+    [7,1,0,'آغاز سال تحصیلی'],[9,30,0,'شب یلدا'],[11,22,0,'پیروزی انقلاب اسلامی'],[12,9,0,'شهادت امام خامنه‌ای']];
+  const EID = [[2,'activity','سفر'],[2,'activity','صلهٔ رحم']];
+  const EIDS = ['ولادت پیامبر (ص) و امام صادق (ع)','مبعث پیامبر (ص)','عید فطر','عید قربان','عید غدیر','عید و تعطیلات نوروز','شب یلدا'];
+  function addV3() {
+    S.occ = S.occ || [];
+    DEF_SOL.forEach(([m, d, to, title, text], i) => {
+      if (S.occ.some((o) => o.cal === 'solar' && o.m === m && o.d === d && o.title === title)) return;
+      S.occ.push({ id: 'sol' + i, cal: 'solar', m, d, to: to || null, title, text: text || '', warn: !!text, cat: null, sk: 'habit', sn: '' });
+    });
+    S.occ.forEach((o) => { if (!o.x && EIDS.includes(o.title) && /^(def|sol)/.test(o.id)) o.x = (o.title === 'شب یلدا' ? EID.slice(1) : EID).map(([cat, sk, sn]) => ({ cat, sk, sn })); });
+    S.occSeed = 3; save();
+  }
+  const TOPICS = { 'دههٔ اول محرم، عزاداری امام حسین (ع)': 'مقتل و عاشورا', 'ولادت پیامبر (ص) و امام صادق (ع)': 'سیرهٔ نبوی', 'مبعث پیامبر (ص)': 'سیرهٔ نبوی', 'ایام فاطمیه (دوم)': 'سیرهٔ حضرت زهرا (س) و خطبهٔ فدکیه',
+    'ماه شعبان': 'مهدویت', 'ولادت امام زمان (عج)': 'مهدویت', 'ماه رمضان': 'تدبر در قرآن و سیرهٔ امام علی (ع)', 'عید غدیر': 'امامت و ولایت' };
+  function addV4() {
+    (S.occ || []).forEach((o) => { const tp = TOPICS[o.title]; if (!tp || !String(o.id).startsWith('def')) return;
+      const old = (n) => n === 'مطالعهٔ سیرهٔ پیامبر (ص)' || n === 'مطالعهٔ خطبهٔ فدکیه', g = { cat: 0, sk: 'habit', sn: 'مطالعه', tp };
+      if ([o].concat(o.x || []).some((y) => y.sn === 'مطالعه')) return;
+      if (!o.sn || old(o.sn)) Object.assign(o, g); else o.x = (o.x || []).filter((y) => !old(y.sn)).concat(g); });
+    S.occSeed = 4; save();
+  }
+  function seedOcc() {
+    if (S.occSeed >= 4) return;
+    if (S.occSeed === 3) { addV4(); return; }
+    seedOld(); addV4();
+  }
+  function seedOld() {
+    if (S.occSeed === 2) { addV3(); return; }
+    if (S.occSeed) { addSug(); addV3(); return; }
+    S.occ = S.occ || [];
+    DEF_OCC.forEach(([m, d, to, title], i) => {
+      if (S.occ.some((x) => x.m === m && (x.d || 0) === d && x.title === title)) return;
+      S.occ.push({ id: 'def' + i, cal: 'lunar', m, d: d || null, to: to || null, title, text: '', warn: false, cat: null, sk: 'habit', sn: '' });
+    });
+    addSug(); addV3();
+  }
+  seedOcc();
+
+  /* ---------- ارزیابی: نمرهٔ خودکار طبق جزوه ---------- */
+  function cell(it) { let c = S.calc[it.id]; if (!c || typeof c !== 'object') c = S.calc[it.id] = { r: false, fail: false, q: true, sp: 0, em: 0, done: 'full', causes: [], note: '' }; return c; }
+  function status(it) {
+    const c = cell(it); if (!c.r) return 0; if (c.man) return c.man;
+    if (it.k === 'habit') return c.fail ? 3 : (!c.q || c.sp > 7 || c.em > 1) ? 2 : 1;
+    return c.done === 'none' ? 3 : (c.done === 'full' && c.q) ? 1 : 2;
+  }
+  const score = (s) => (s === 1 ? 1 : s === 2 ? 0.5 : 0);
+  const pctOf = (list) => { if (!list.length) return 0; let s = 0; list.forEach((it) => { s += score(status(it)); }); return Math.round(s / list.length * 100); };
+
+  /* ---------- جدول اهداف و پنجرهٔ انتخاب ---------- */
+  function srcPicker(d) {
+    const sel = h('select', { class: 'input', value: d.src.k, onchange: (e) => { d.src = { k: e.target.value }; render(); } }, Object.keys(SRCN).map((k) => h('option', { value: k }, SRCN[k])));
+    const out = [h('div', { class: 'field' }, h('label', {}, 'منبع عادت'), sel)];
+    if (d.src.k !== 'manual') { const ad = SRC[d.src.k];
+      if (!ad) out.push(h('div', { class: 'notice' }, 'این منبع بعد از ادغام با برنامهٔ اصلی فعال می‌شود. فعلا عادت را دستی بنویس.'));
+      else { const its = ad(); out.push(h('select', { class: 'input', value: d.src.id || '', onchange: (e) => { const it = its.find((x) => String(x.id) === e.target.value); d.src.id = e.target.value; if (it) d.n = it.name || d.n; render(); } },
+        h('option', { value: '' }, its.length ? 'انتخاب کن...' : 'موردی در لقمه نیست'), its.map((x) => h('option', { value: String(x.id) }, x.name)))); } }
+    return h('div', { class: 'stack' }, out);
+  }
+  function openItem(cat, col, id) {
+    const ex = id ? list().find((x) => x.id === id) : null;
+    ui.dlg = { id: id || null, cat, col, step: ex ? 3 : 1, err: '', d: ex ? { k: ex.k, n: ex.n, src: ex.src || { k: 'manual' }, det: ex.det || '', out: ex.out || '', tp: ex.tp || '', book: ex.book || '' } : { k: null, n: '', src: { k: 'manual' }, det: '' } };
+    render();
+  }
+  function prevBlock(D, d, go) {
+    const here = new Set(list().filter((i) => i.cat === D.cat && i.col === D.col).map(keyOf)), seen = {}, out = [];
+    list().forEach((i) => { const k = keyOf(i); if (i.cat === D.cat && !here.has(k) && !seen[k]) { seen[k] = 1; out.push(i); } });
+    if (!out.length) return null;
+    return h('div', { class: 'stack' }, h('p', { class: 'muted small' }, 'یا از اهداف قبلی این بخش انتخاب کن:'),
+      out.map((i) => h('button', { class: 'btn block', type: 'button', onclick: () => { d.k = i.k; d.n = i.n; d.src = JSON.parse(JSON.stringify(i.src || { k: 'manual' })); d.det = ''; d.out = ''; d.tp = ''; d.book = ''; go(3); } }, ico(i.k), i.n + ' · ' + KN[i.k])));
+  }
+  function copyNext(D) {
+    const d = D.d, base = list().find((i) => i.id === D.id), col = base.col + 1, n = (d.n || '').trim().length >= 3 ? d.n.trim() : base.n;
+    if (list().some((i) => i.cat === base.cat && i.k === d.k && i.n === n && i.col === col)) { D.err = 'این هدف در ماه بعد قبلا ثبت شده است.'; render(); return; }
+    const it = { id: uid(), cat: base.cat, col, k: d.k || base.k, n, src: JSON.parse(JSON.stringify(d.src || { k: 'manual' })), det: (d.det || d.out) ? d.det : base.det, out: (d.det || d.out) ? d.out : base.out, tp: d.tp || base.tp, book: d.book || base.book };
+    list().push(it); save(); openItem(it.cat, col, it.id); toast('کپی شد؛ حجم ماه بعد را اصلاح کن');
+  }
+  const overCap = (D) => inMonth(D.col, null, D.id) >= 3 * maxArea() || inMonth(D.col, D.cat, D.id) >= maxArea() + 1;
+  function saveItem(D) {
+    const d = D.d, key = D.cat + '|' + d.k + '|' + d.n.trim(), others = list().filter((i) => i.id !== D.id);
+    if (others.some((i) => keyOf(i) === key && i.col === D.col)) { D.err = 'این هدف در این ماه قبلا ثبت شده است.'; render(); return; }
+    const over = overCap(D);
+    if (D.id) Object.assign(list().find((i) => i.id === D.id), { k: d.k, n: d.n.trim(), src: d.src, det: d.det, out: d.out, tp: d.tp, book: d.book }); else list().push({ id: uid(), cat: D.cat, col: D.col, k: d.k, n: d.n.trim(), src: d.src, det: d.det, out: d.out, tp: d.tp, book: d.book });
+    ui.dlg = null; save(); render(); if (over) toast('ذخیره شد؛ از سقف اهداف این ماه بیشتر شد');
+  }
+  const monthOcc = (D, t) => occCols()[D.col].filter((x) => t === 'occ' || x.o.warn);
+  function infoBtn(D, t, icon) {
+    const n = monthOcc(D, t).length; if (!n) return null;
+    return h('button', { class: 'tg' + (D.info === t ? ' on' : ''), type: 'button', 'aria-expanded': D.info === t ? 'true' : 'false', 'aria-label': t === 'warn' ? 'هشدارهای این ماه' : 'مناسبت‌های این ماه', onclick: () => { D.info = D.info === t ? null : t; render(); } }, icon + ' ' + fa(n));
+  }
+  function infoPanel(D) {
+    if (!D.info) return null;
+    return h('div', { class: 'notice' + (D.info === 'warn' ? ' warn' : '') }, monthOcc(D, D.info).map((x) => h('div', {}, h('b', {}, x.o.title),
+      D.info === 'warn' ? lines(x.o).map((l) => h('p', {}, '• ' + l)) : ' · ' + occLabel(x.o) + solarOf(x))));
+  }
+  function dlgEl() {
+    const D = ui.dlg, d = D.d, st = D.step, b = [], go = (n) => { D.err = ''; D.step = n; render(); };
+    if (st === 1) b.push(h('p', { class: 'muted small' }, 'عادت است یا فعالیت؟'), h('div', { class: 'pills' }, ['habit', 'activity'].map((x) => h('button', { class: 'tg' + (d.k === x ? ' on' : ''), type: 'button', onclick: () => { if (d.k !== x) d.src = { k: 'manual' }; d.k = x; go(2); } }, ico(x), KN[x]))),
+      h('div', { class: 'stack' }, h('p', { class: 'hint' }, 'عادت: کار مستمر روزانه'), h('p', { class: 'hint' }, 'فعالیت: کار مقطعی یا پروژه‌ای')), D.id ? null : prevBlock(D, d, go), D.id ? null : sugBlock(D, d, go));
+    else if (st === 2) { if (d.k === 'habit') b.push(srcPicker(d));
+      b.push(h('div', { class: 'field' }, h('label', {}, d.k === 'habit' ? 'عنوان عادت' : 'عنوان فعالیت'), h('input', { class: 'input', value: d.n, placeholder: 'مثلا: انس با قرآن', oninput: (e) => { d.n = e.target.value; } })),
+        h('button', { class: 'btn primary block', type: 'button', onclick: () => { if ((d.n || '').trim().length < 3) { D.err = 'عنوان را بنویس (حداقل ۳ حرف).'; render(); return; } go(3); } }, 'مرحلهٔ بعد')); }
+    else b.push(overCap(D) ? h('div', { class: 'notice warn' }, 'با این هدف از سقف این ماه بیشتر می‌شود (جمع ' + fa(3 * maxArea()) + '، هر بخش حداکثر ' + fa(maxArea() + 1) + '). ذخیره می‌شود، ولی هشدار می‌گیری.') : null, isStudy(d) ? [['tp', 'موضوع کتاب', 'مثلا: سیرهٔ نبوی'], ['book', 'عنوان کتاب', 'نام کتاب را بنویس']].map(([f, l, ph]) => h('div', { class: 'field' }, h('label', {}, l), h('input', { class: 'input', value: d[f] || '', placeholder: ph, oninput: (e) => { d[f] = e.target.value; } }))) : null, h('div', { class: 'field' }, h('label', {}, 'حجم روزانه'), h('textarea', { class: 'input', value: d.det, placeholder: isStudy(d) ? 'مثلا: روزی ۵ صفحه' : d.k === 'habit' ? 'مثلا: ۲ صفحه قرائت و ترجمه در روز' : 'مثلا: صفحهٔ ۱ تا ۳۰ کتاب', oninput: (e) => { d.det = e.target.value; } }), ), h('div', { class: 'field' }, h('label', {}, 'خروجی نهایی این ماه'), h('textarea', { class: 'input', value: d.out || '', placeholder: isStudy(d) ? 'مثلا: اتمام کتاب تا صفحهٔ ۱۵۰' : 'مثلا: حفظ سورهٔ ملک', oninput: (e) => { d.out = e.target.value; } }), h('span', { class: 'hint' }, 'حداقل یکی از «حجم روزانه» یا «خروجی نهایی» را دقیق بنویس.')),
+      h('button', { class: 'btn primary block', type: 'button', onclick: () => { if (isStudy(d) && (!(d.tp || '').trim() || !(d.book || '').trim())) { D.err = 'موضوع و عنوان کتاب را بنویس.'; render(); return; } if ((d.det || '').trim().length < 3 && (d.out || '').trim().length < 3) { D.err = 'حجم روزانه یا خروجی نهایی را بنویس (حداقل ۳ حرف).'; render(); return; } saveItem(D); } }, 'ذخیره'));
+    const sum = h('div', { class: 'row' }, h('span', { class: 'chip', style: 'background:' + CC[D.cat] + ';color:#2b2b2b' }, A[D.cat]), d.k ? kchip(d.k) : null, st === 3 ? h('b', {}, d.n) : null);
+    return h('div', { class: 'dlg-bg' }, h('div', { class: 'dlg' },
+      h('div', { class: 'row' }, h('h2', { class: 'grow' }, mname(D.col)), infoBtn(D, 'warn', '⚠'), infoBtn(D, 'occ', '📅'), h('span', { class: 'chip' }, 'مرحلهٔ ' + fa(st) + ' از ' + fa(3))), infoPanel(D), sum, b, D.err ? h('div', { class: 'notice err' }, D.err) : null,
+      h('div', { class: 'row' }, st > 1 ? h('button', { class: 'btn sm', type: 'button', onclick: () => go(st - 1) }, 'قبلی') : null,
+        D.id && D.col < 2 ? h('button', { class: 'btn sm', type: 'button', onclick: () => copyNext(D) }, 'کپی به ماه بعد') : null,
+        D.id ? h('button', { class: 'btn danger sm', type: 'button', onclick: () => { if (!D.del) { D.del = true; render(); return; } setList(list().filter((i) => i.id !== D.id)); delete S.calc[D.id]; ui.dlg = null; save(); render(); } }, D.del ? 'مطمئنم؛ حذف شود' : 'حذف این خانه') : null,
+        h('button', { class: 'btn sm', type: 'button', onclick: () => { ui.dlg = null; render(); } }, 'بستن'))));
+  }
+  const spare = (a) => { S.spare = S.spare || {}; return S.spare[a] || (S.spare[a] = []); };
+  function spareBlock(a) {
+    const L = spare(a);
+    if (!L.length && !(ui.sp && ui.sp[a])) return h('div', { class: 'fspare' }, h('button', { class: 'btn sm sp-add', type: 'button', onclick: () => { ui.sp = ui.sp || {}; ui.sp[a] = true; render(); } }, '＋ کار زاپاس (اختیاری)'));
+    const inp = h('input', { class: 'input', placeholder: 'مثلا: مطالعهٔ یک کتاب اضافه' });
+    const add = () => { const v = inp.value.trim(); if (v.length < 3) { toast('عنوان را بنویس (حداقل ۳ حرف)'); return; } L.push({ id: uid(), n: v, done: false }); save(); render(); };
+    inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') add(); });
+    return h('div', { class: 'fspare stack' }, h('span', { class: 'hint' }, 'کار زاپاس: برای وقتی که کاری زودتر تمام شد یا وقت اضافه آمد.'),
+      L.length ? h('div', { class: 'row' }, L.map((x) => h('span', { class: 'chip sp' + (x.done ? ' done' : '') }, h('button', { class: 'spb', type: 'button', onclick: () => { x.done = !x.done; save(); render(); } }, (x.done ? '✓ ' : '○ ') + x.n),
+        h('button', { class: 'spx sp-in', type: 'button', 'aria-label': 'حذف', onclick: () => { S.spare[a] = L.filter((y) => y.id !== x.id); save(); render(); } }, '×')))) : null,
+      h('div', { class: 'row sp-in' }, h('div', { class: 'grow' }, inp), h('button', { class: 'btn sm', type: 'button', onclick: add }, 'افزودن')));
+  }
+  function warnBar() {
+    const W = occCols().map((c) => c.filter((x) => x.o.warn)); if (!W.some((w) => w.length)) return null;
+    return h('div', { class: 'stack nop' }, h('div', { class: 'pills' }, W.map((w, i) => h('button', { class: 'tg' + (ui.wm === i ? ' on' : ''), type: 'button', disabled: w.length ? null : '', onclick: () => { ui.wm = ui.wm === i ? null : i; render(); } }, '⚠ ' + mname(i) + ' ' + fa(w.length)))),
+      W[ui.wm] ? h('div', { class: 'notice warn' }, W[ui.wm].map((x) => h('p', {}, x.o.title + ': ' + lines(x.o).join('، ')))) : null);
+  }
+  function draftBar() {
+    if (!dr() && !(S.next || []).length && todayUTC() < periods()[2][0] + 14 * DAY) return null;
+    return h('div', { class: 'stack nop' }, h('div', { class: 'pills' }, [[false, 'دورهٔ فعلی'], [true, 'پیش‌نویس دورهٔ بعد']].map((x) => h('button', { class: 'tg' + (dr() === x[0] ? ' on' : ''), type: 'button', onclick: () => { ui.draft = x[0]; render(); } }, x[1]))),
+      dr() ? h('div', { class: 'notice' }, 'این پیش‌نویس است؛ با «پایان دوره» وارد جدول اصلی می‌شود.') : null);
+  }
+  function screenGoals() {
+    const cap = maxArea(), cnt = [0, 0, 0], warns = [];
+    list().forEach((it) => { cnt[it.col]++; });
+    const frames = A.map((name, a) => {
+      return h('div', { class: 'frame' + (ui.fold[a] ? ' folded' : ''), style: 'border-color:' + CB[a] },
+        h('button', { class: 'fh', type: 'button', 'aria-expanded': ui.fold[a] ? 'false' : 'true', onclick: () => { ui.fold[a] = !ui.fold[a]; render(); } }, h('span', { class: 'chip', style: 'background:' + CC[a] + ';color:#2b2b2b;font-size:14px;font-weight:700' }, name), h('span', { class: 'chip' }, 'هر ماه ' + fa(cap - 1) + ' تا ' + fa(cap + 1) + ' هدف'), h('span', { class: 'arr' }, ui.fold[a] ? '▸' : '▾')),
+        h('div', { class: 'fsum' }, [0, 1, 2].map((m) => mname(m) + ': ' + fa(list().filter((it) => it.cat === a && it.col === m).length)).join(' · ')),
+        h('div', { class: 'fgrid' }, [0, 1, 2].map((m) => h('div', { class: 'fcol' }, h('div', { class: 'mh sm', style: 'background:' + MC[m] }, h('b', {}, mname(m)), sub(m) ? h('span', {}, sub(m)) : null, h('span', {}, fa(inMonth(m, a)) + ' هدف' + (inMonth(m, a) > cap + 1 ? ' (زیاد)' : inMonth(m) && inMonth(m, a) < cap - 1 ? ' (کم)' : '')), occCols()[m].some((x) => x.o.warn) ? h('span', {}, '⚠ مناسبت') : null),
+          h('div', { class: 'cell-stack' }, list().filter((it) => it.cat === a && it.col === m).map((it) => h('button', { class: 'ac f', style: 'background:' + CC[a], type: 'button', onclick: () => openItem(a, m, it.id) }, h('b', {}, it.n), h('span', { class: 'det' }, detOf(it)), h('div', { class: 'kl' }, ico(it.k), KN[it.k]))),
+            h('button', { class: 'ac add', type: 'button', 'aria-label': 'افزودن', onclick: () => openItem(a, m) }, '＋'))))), dr() ? null : spareBlock(a));
+    });
+    [0, 1, 2].forEach((m) => { const t = inMonth(m); if (!t) return;
+      if (t > 3 * cap) warns.push(mname(m) + ': ' + fa(t) + ' هدف داری؛ سقف هر ماه ' + fa(3 * cap) + ' هدف است.');
+      A.forEach((name, a) => { const n = inMonth(m, a); if (n > cap + 1) warns.push(mname(m) + '، «' + name + '»: ' + fa(n) + ' هدف؛ حداکثر ' + fa(cap + 1) + '.'); else if (n < cap - 1) warns.push(mname(m) + '، «' + name + '»: ' + fa(n) + ' هدف؛ حداقل ' + fa(cap - 1) + '.'); }); });
+    const mx = Math.max(...cnt), mn = Math.min(...cnt);
+    if (list().length && mx - mn >= 3) warns.push('بین ماه‌ها توازن نیست (بیشترین ' + fa(mx) + '، کمترین ' + fa(mn) + ' مورد)؛ بخشی از کارها را به ماه سبک‌تر ببر.');
+    return h('div', { class: 'stack' }, h('div', { class: 'po' }, (dr() ? 'پیش‌نویس دورهٔ بعد: ' : 'برنامهٔ سه‌ماهه: ') + fullRange()), draftBar(), h('p', { class: 'hint nop' }, fullRange() + ' · تنظیم تقویم از دکمهٔ چرخ‌دنده'), !dr() && todayUTC() >= periods()[2][0] + 14 * DAY ? h('div', { class: 'notice warn nop' }, 'از نیمهٔ ماه سوم گذشته؛ اهداف دورهٔ بعد را آماده کن.') : null, occCard(), warnBar(), h('div', { class: 'notice' }, 'روی هر خانه بزن: عادت یا فعالیت، عنوان و حجم و خروجی مشخص همان ماه. بر اساس ۸۰٪ توانت بنویس.'),
+      h('div', { class: 'row nop', style: 'column-gap:32px' }, h('div', { class: 'row' }, kchip('habit'), h('span', { class: 'hint' }, 'مستمر و روزانه')), h('div', { class: 'row' }, kchip('activity'), h('span', { class: 'hint' }, 'مقطعی یا پروژه‌ای'))),
+      frames, warns.map((x) => h('div', { class: 'notice warn' }, x)),
+      h('button', { class: 'btn primary block nop', type: 'button', onclick: () => { if (typeof window.print !== 'function') { toast('چاپ در این محیط پشتیبانی نمی‌شود؛ فایل را در مرورگر باز کن'); return; } window.print(); } }, 'چاپ / ذخیرهٔ PDF'),
+      h('p', { class: 'hint nop' }, 'در پنجرهٔ چاپ، «ذخیره به‌صورت PDF» را انتخاب کن. اگر پنجره باز نشد، فایل را در مرورگر باز کن.'), dataCard());
+  }
+  function dataCard() {
+    const ta = h('textarea', { class: 'mono input', style: 'display:none' });
+    return h('div', { class: 'card stack nop' }, h('h2', {}, 'پشتیبان‌گیری'), h('p', { class: 'small muted' }, 'پشتیبان برنامهٔ لقمه شامل اهداف نیست؛ اینجا جدا پشتیبان بگیر.'), h('div', { class: 'row' },
+      h('button', { class: 'btn sm', type: 'button', onclick: () => { ta.style.display = 'block'; ta.value = JSON.stringify({ app: 'loqme-goals', v: 3, data: S }); ta.select(); } }, 'خروجی JSON'),
+      h('button', { class: 'btn sm', type: 'button', onclick: () => { const u = URL.createObjectURL(new Blob([JSON.stringify({ app: 'loqme-goals', v: 3, data: S })], { type: 'application/json' })); const a = h('a', { href: u, download: 'loqme-goals.json' }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 1000); } }, 'دانلود فایل پشتیبان'),
+      h('button', { class: 'btn sm', type: 'button', onclick: (e) => { if (ta.style.display === 'none') { ta.style.display = 'block'; ta.value = ''; ta.placeholder = 'داده را بچسبان و دوباره «ورود JSON» را بزن'; return; }
+        try { const o = JSON.parse(ta.value); const b = e.currentTarget; if (!b.dataset.ok) { b.dataset.ok = 1; b.textContent = 'مطمئنم؛ جایگزین شود'; return; } S = Object.assign(blank(), o.data || o); norm(); migrate(); seedOcc(); save(); render(); toast('وارد شد'); } catch (e) { toast('JSON نامعتبر است'); } } }, 'ورود JSON')), ta);
+  }
+
+  /* ---------- ارزیابی ماهانه و فصلی ---------- */
+  function monthView(m) {
+    const N = NM(), L = S.items.filter((it) => it.col === m), cards = [];
+    if (!L.length) return [h('div', { class: 'card' }, h('p', { class: 'muted' }, 'برای این ماه هدفی ننوشته‌ای.'))];
+    L.forEach((it) => {
+      const c = cell(it), st = status(it); const set = (k, v) => { c[k] = v; c.r = true; save(); render(); };
+      const chk = (l, k) => h('label', { class: 'chk' }, h('input', { type: 'checkbox', checked: c[k] ? '' : null, onchange: (e) => set(k, e.target.checked) }), l);
+      const num = (l, k) => h('div', { class: 'field' }, h('label', {}, l), h('input', { class: 'input', type: 'number', min: '0', max: '31', value: String(c[k]), onchange: (e) => set(k, Math.max(0, +e.target.value || 0)) }));
+      let body;
+      if (c.r || c.open) body = it.k === 'habit' ? [chk('زنجیره قطع شد (شکست)', 'fail'), chk('از کیفیت راضی‌ام', 'q'), h('div', { class: 'row' }, num('روزهای لقمهٔ ویژه', 'sp'), num('روزهای لقمهٔ اضطراری', 'em'))]
+        : [h('div', { class: 'field' }, h('label', {}, 'میزان انجام'), h('select', { class: 'input', value: c.done, onchange: (e) => set('done', e.target.value) },
+          [['none', 'انجام نشد'], ['part', 'بخشی انجام شد'], ['full', 'کامل انجام شد']].map((x) => h('option', { value: x[0] }, x[1])))), chk('از کیفیت راضی‌ام', 'q')];
+      else body = [h('div', { class: 'row' }, h('button', { class: 'btn sm primary', type: 'button', onclick: () => { c.r = true; save(); render(); } }, 'بدون مشکل ✓'), h('button', { class: 'btn sm', type: 'button', onclick: () => { c.open = true; render(); } }, 'ثبت جزئیات'))];
+      const hint = st === 1 ? (it.k === 'habit' ? 'می‌توانی ماه بعد لقمه را افزایش دهی.' : 'هدف این ماه محقق شد.') : st === 2 ? (it.k === 'habit' ? 'بدون افزایش لقمه به ماه بعد منتقل می‌شود.' : 'به ماه بعد منتقل می‌شود.') : st === 3 ? 'به ماه بعد منتقل می‌شود.' : null;
+      cards.push(h('div', { class: 'card stack' }, h('div', { class: 'row' }, h('b', { class: 'grow' }, it.n), kchip(it.k), h('span', { class: 'chip s' + st }, st ? MARK[st] : 'ارزیابی نشده')),
+        h('p', { class: 'small muted' }, A[it.cat] + ' · هدف این ماه: ' + detOf(it)), body, hint ? h('p', { class: 'hint' }, hint) : null,
+        st > 1 ? h('div', { class: 'stack' }, h('span', { class: 'hint' }, 'ریشهٔ مشکل چه بود؟'),
+          h('div', { class: 'row' }, CAUSES.map((x) => h('button', { class: 'tg' + (c.causes.indexOf(x[0]) >= 0 ? ' on' : ''), type: 'button', onclick: () => { toggle(c.causes, x[0]); save(); render(); } }, x[0]))),
+          h('textarea', { class: 'input', placeholder: 'توضیح کوتاه (اختیاری)', value: c.note, oninput: (e) => { c.note = e.target.value; save(); } })) : null));
+    });
+    const sts = L.map(status), carry = L.filter((it) => status(it) > 1), cnt = [1, 2, 3].map((s) => sts.filter((x) => x === s).length), nextPlan = m < N - 1 ? S.items.filter((it) => it.col === m + 1).length : 0;
+    cards.push(h('div', { class: 'card stack' }, h('h2', {}, 'جمع‌بندی ' + mname(m)), h('p', {}, '✓ ' + fa(cnt[0]) + '  ○ ' + fa(cnt[1]) + '  ✗ ' + fa(cnt[2]) + ' · تحقق ماه: ' + fa(pctOf(L)) + '٪' + (L.some((it) => !status(it)) ? ' (موقت)' : '')),
+      A.map((n, a) => { const l = L.filter((it) => it.cat === a), p = pctOf(l); return l.length ? h('div', {}, h('span', { class: 'small' }, n + ' ' + fa(p) + '٪'), h('div', { class: 'meter' }, h('i', { style: 'width:' + p + '%' }))) : null; }),
+      carry.length ? h('div', { class: 'notice warn' }, (m < N - 1 ? 'منتقل به ماه بعد: ' : 'منتقل به دورهٔ بعد: ') + carry.map((it) => it.n).join('، ') + (m < N - 1 ? '. حجم ماه بعد: ' + fa(nextPlan) + ' برنامه + ' + fa(carry.length) + ' انتقالی؛ اگر سنگین است، بخشی را به ماه سبک‌تر ببر.' : '')) : h('p', { class: 'hint' }, 'چیزی برای انتقال نیست.'),
+      carry.length && m < N - 1 ? h('button', { class: 'btn primary', type: 'button', onclick: () => { let n = 0; carry.forEach((it) => { if (S.items.some((i) => i.col === m + 1 && keyOf(i) === keyOf(it))) return; S.items.push(Object.assign({}, it, { id: uid(), col: m + 1 })); n++; }); save(); render(); toast(n ? fa(n) + ' مورد منتقل شد' : 'همه در ماه بعد ثبت شده‌اند'); } }, 'انتقال به ماه بعد') : null));
+    return cards;
+  }
+  function quarterView() {
+    const N = NM(), L = S.items, tot = L.length; let rev = 0; L.forEach((it) => { if (cell(it).r) rev++; });
+    const p = pctOf(L), stat = {}; CAUSES.forEach((x) => { stat[x[0]] = 0; });
+    L.forEach((it) => { if (status(it) > 1) cell(it).causes.forEach((x) => { if (x in stat) stat[x]++; }); });
+    const top = CAUSES.filter((x) => stat[x[0]] > 0).sort((a, b) => stat[b[0]] - stat[a[0]]), grp = {};
+    L.forEach((it) => { (grp[keyOf(it)] = grp[keyOf(it)] || []).push(it); });
+    const weak = Object.keys(grp).filter((k) => pctOf(grp[k]) < 70).map((k) => grp[k][0].n), carry = L.filter((it) => it.col === N - 1 && status(it) !== 1), ready = tot > 0 && rev === tot;
+    const nextMax = [3, 4, 5][Math.min(okRounds() + (p >= 80 ? 1 : 0), 2)];
+    return [h('div', { class: 'notice' }, 'اول محاسبه (نمره)، بعد تحلیل (چرایی). در تحلیل به سه‌ماه قبل برگرد و اهداف آسیب‌زا را پیدا کن.'),
+      rev < tot ? h('div', { class: 'notice warn' }, fa(rev) + ' از ' + fa(tot) + ' ارزیابی ثبت شده است.') : null,
+      h('div', { class: 'card stack' }, h('span', { class: 'muted small' }, 'درصد تحقق دوره' + (rev < tot ? ' (موقت)' : '')), h('div', { class: 'pct' }, fa(p) + '٪'), h('div', { class: 'meter' }, h('i', { style: 'width:' + p + '%' })),
+        h('p', { class: 'small' }, rev < tot ? 'پس از تکمیل ارزیابی‌ها نهایی می‌شود.' : p >= 80 ? 'در محدودهٔ مطلوب سه‌ماهه (۸۰ تا ۹۰٪) هستی.' : 'کمتر از ۸۰٪ است؛ در دورهٔ اول طبیعی است، ولی ریشه‌یابی کن.'),
+        A.map((n, a) => { const l = L.filter((it) => it.cat === a), q = pctOf(l); return l.length ? h('div', {}, h('span', { class: 'small' }, n + ' ' + fa(q) + '٪'), h('div', { class: 'meter' }, h('i', { style: 'width:' + q + '%' }))) : null; }),
+        h('p', { class: 'small muted' }, 'روند ماه‌ها: ' + Array.from({ length: N }, (_, m) => fa(pctOf(L.filter((it) => it.col === m))) + '٪').join(' ← '))),
+      h('div', { class: 'card stack' }, h('h2', {}, 'نقاط ضعف'),
+        top.length ? top.map((x) => h('div', { class: 'sub-card' }, h('b', {}, x[0] + ' (' + fa(stat[x[0]]) + ' بار)'), h('span', { class: 'small' }, x[1]))) : h('p', { class: 'hint' }, 'علتی در ارزیابی ماهانه ثبت نشده.'),
+        weak.length ? h('p', { class: 'small' }, 'اهداف زیر ۷۰٪: ' + weak.join('، ')) : null,
+        h('textarea', { class: 'input', placeholder: 'جمع‌بندی ضعف‌ها و راه جبران در سه ماه بعد', value: S.notes.weak, oninput: (e) => { S.notes.weak = e.target.value; save(); } })),
+      h('div', { class: 'card stack' }, h('h2', {}, 'نقاط قوت'), h('div', { class: 'row' }, STR.map((x) => h('button', { class: 'tg' + (S.notes.sCh.indexOf(x) >= 0 ? ' on' : ''), type: 'button', onclick: () => { toggle(S.notes.sCh, x); save(); render(); } }, x))),
+        h('textarea', { class: 'input', placeholder: 'چه چیزی کمک کرد و در دورهٔ بعد تکثیر می‌شود؟', value: S.notes.strong, oninput: (e) => { S.notes.strong = e.target.value; save(); } })),
+      h('div', { class: 'card stack' }, h('h2', {}, 'توسل'), ['گزارش کار این دوره را به محضر امام زمان (عج) ارائه کردم', 'برای یافتن وظایف و نوشتن اهداف دورهٔ بعد توسل کردم'].map((l, i) =>
+        h('label', { class: 'chk' }, h('input', { type: 'checkbox', checked: S.notes.taw[i] ? '' : null, onchange: (e) => { S.notes.taw[i] = e.target.checked; save(); } }), l))),
+      h('div', { class: 'card stack' }, h('h2', {}, 'دورهٔ بعد'), h('p', { class: 'small' }, 'سقف دورهٔ بعد: ' + fa(3 * nextMax) + ' هدف در هر ماه (هر بخش ' + fa(nextMax - 1) + ' تا ' + fa(nextMax + 1) + '). ' + (carry.length ? 'این موارد با همان جزئیات به ماه اول دورهٔ بعد می‌روند: ' + carry.map((it) => it.n).join('، ') + '.' : 'چیزی منتقل نمی‌شود.')),
+        h('button', { class: 'btn primary block', type: 'button', disabled: ready ? null : '', onclick: () => {
+          if (!ui.confirmEnd) { ui.confirmEnd = true; render(); return; }
+          S.hist.push({ range: fullRange(), items: S.items, calc: S.calc, p, ok: p >= 80, areas: A.map((n, a) => pctOf(L.filter((it) => it.cat === a))), causes: stat, notes: S.notes, carry: carry.map((it) => it.n) });
+          advanceStart(); S.items = carry.map((it) => ({ id: uid(), cat: it.cat, col: 0, k: it.k, n: it.n, src: it.src, det: it.det, out: it.out, tp: it.tp, book: it.book })); const nx = S.next || []; S.items = S.items.filter((c) => !nx.some((i) => i.col === 0 && keyOf(i) === keyOf(c))).concat(nx); S.next = []; ui.draft = false; S.calc = {}; S.notes = blankNotes(); ui.confirmEnd = false; ui.cm = 0; save(); render(); toast('دوره ثبت شد'); } },
+          ui.confirmEnd ? 'مطمئنم؛ دوره را ببند' : 'پایان دوره'), ready ? null : h('p', { class: 'hint' }, 'برای بستن دوره، همهٔ ماه‌ها باید ارزیابی شوند.'))];
+  }
+  function histCard() {
+    if (!S.hist.length) return null;
+    return h('div', { class: 'card stack' }, h('h2', {}, 'دوره‌های قبل'), S.hist.map((x, i) => h('details', {}, h('summary', {}, 'دورهٔ ' + fa(i + 1) + (x.range ? ' · ' + x.range : '') + ' · ' + fa(x.p) + '٪'),
+      (x.items || []).map((it) => { const c = (x.calc || {})[it.id]; let m = 0; if (c && c.r) { const keep = S.calc; S.calc = x.calc; m = status(it); S.calc = keep; }
+        return h('p', { class: 'small' }, MARK[m] + ' ' + it.n + ' (ماه ' + fa(it.col + 1) + '): ' + detOf(it) + (c && c.note ? ' — ' + c.note : '')); }),
+      x.items ? null : h('p', { class: 'hint' }, 'جزئیات این دوره ذخیره نشده است.'),
+      x.notes && x.notes.strong ? h('p', { class: 'small' }, 'قوت: ' + x.notes.strong) : null, x.notes && x.notes.weak ? h('p', { class: 'small' }, 'ضعف: ' + x.notes.weak) : null)));
+  }
+  function screenCalc() {
+    const N = NM(); if (!S.items.length) return h('div', { class: 'stack' }, h('div', { class: 'card' }, h('p', { class: 'muted' }, 'ابتدا در بخش «اهداف» جدول را پر کن.')), histCard());
+    if (ui.cm > N) ui.cm = 0;
+    return h('div', { class: 'stack' }, h('div', { class: 'pills' }, Array.from({ length: N }, (_, i) => mname(i)).concat('جمع‌بندی').map((t, i) => h('button', { class: 'tg' + (ui.cm === i ? ' on' : ''), type: 'button', onclick: () => { ui.cm = i; ui.confirmEnd = false; render(); } }, t))),
+      h('p', { class: 'hint' }, ui.cm < N ? 'بازهٔ این ماه: ' + prng(ui.cm) + (occCols()[ui.cm].length ? ' · مناسبت‌ها: ' + occCols()[ui.cm].map((x) => x.o.title).join('، ') : '') : 'کل دوره: ' + fullRange()), ui.cm < N ? monthView(ui.cm) : quarterView(), ui.cm < N ? null : histCard());
+  }
+
+  /* ---------- مناسبت‌ها (فعلا قمری) و تنظیمات ---------- */
+  const occs = () => S.occ || [];
+  let OC = { k: '', v: null };
+  function occCols() {
+    if (!occs().length) return [[], [], []];
+    const k = JSON.stringify([S.cx, S.occ, dr()]); if (OC.k === k) return OC.v;
+    const out = [[], [], []];
+    periods().forEach((p, i) => { const seen = {}; for (let t = p[0]; t <= p[1]; t += DAY) { const lp = lparts(t);
+      occs().forEach((o, j) => { const q = o.cal === 'solar' ? jparts(new Date(t)) : lp; if (o.m !== q.m) return; const d1 = o.d || 1, d2 = o.d ? (o.to || o.d) : 31; if (q.d >= d1 && q.d <= d2) { if (seen[j]) seen[j].e = t; else out[i].push(seen[j] = { o, t, e: t }); } }); } });
+    OC = { k, v: out }; return out;
+  }
+  const solarOf = (x) => (x.o.cal === 'solar' ? '' : ' · ' + (x.e > x.t ? jf(x.t) + ' تا ' : '') + jf(x.e));
+  const lines = (o) => (o.text || '').split('\n').map((l) => l.trim()).filter(Boolean);
+  const occLabel = (o) => (o.d ? fa(o.d) + (o.to && o.to !== o.d ? '–' + fa(o.to) : '') + ' ' : 'کل ماه ') + (o.cal === 'solar' ? PM : LM)[o.m - 1];
+  const sugs = (o) => (o.sn && o.cat != null ? [o] : []).concat(o.x || []);
+  const addTopic = (old, tp) => (!tp ? old || '' : (old || '').includes(tp) ? old : (old ? old + '، ' : '') + tp);
+  const isStudy = (d) => d.k === 'habit' && (d.n || '').trim().startsWith('مطالعه');
+  const detOf = (it) => [it.tp ? 'موضوع: ' + it.tp : '', it.book ? 'کتاب: ' + it.book : '', it.det ? 'روزانه: ' + it.det : '', it.out ? 'خروجی: ' + it.out : ''].filter(Boolean).join(' · ');
+  function openSuggest(o, col) {
+    const k = o.sk || 'habit', ex = o.tp && list().find((i) => i.cat === o.cat && i.col === col && i.k === k && i.n === o.sn);
+    if (ex) { openItem(o.cat, col, ex.id); ui.dlg.d.tp = addTopic(ex.tp, o.tp); }
+    else ui.dlg = { id: null, cat: o.cat, col, step: 3, err: '', d: { k, n: o.sn, src: { k: 'manual' }, det: '', out: '', tp: o.tp || '', book: '' } };
+    render();
+  }
+  function sugBlock(D, d, go) {
+    const here = new Set(list().filter((i) => i.cat === D.cat && i.col === D.col).map(keyOf)), seen = {}, out = [];
+    occCols()[D.col].forEach((x) => sugs(x.o).forEach((g) => { const o = Object.assign({ title: x.o.title }, g), key = D.cat + '|' + (o.sk || 'habit') + '|' + (o.sn || '').trim(); if (o.sn && o.cat === D.cat && (o.tp || !here.has(key)) && !seen[key + o.tp]) { seen[key + o.tp] = 1; out.push(o); } }));
+    if (!out.length) return null;
+    return h('div', { class: 'stack' }, h('p', { class: 'muted small' }, 'پیشنهاد مناسبت‌ها برای این ماه:'),
+      out.map((o) => h('button', { class: 'btn block', type: 'button', onclick: () => openSuggest(o, D.col) }, ico(o.sk || 'habit'), o.sn + (o.tp ? ' (' + o.tp + ')' : '') + ' · ' + o.title)));
+  }
+  function occCard() {
+    const cols = occCols(), total = cols.reduce((a, c) => a + c.length, 0); if (!total) return null;
+    return h('div', { class: 'card stack nop' }, h('button', { class: 'fh', type: 'button', onclick: () => { ui.oc = !ui.oc; render(); } }, h('b', {}, 'مناسبت‌های دوره'), h('span', { class: 'chip' }, fa(total)), h('span', { class: 'arr' }, ui.oc ? '▾' : '▸')),
+      ui.oc ? cols.map((c, i) => (c.length ? h('div', { class: 'stack' }, h('b', {}, mname(i)), c.map((x) => h('div', { class: 'sub-card' },
+        h('div', { class: 'row' }, h('b', { class: 'grow' }, x.o.title), x.o.warn ? h('span', { class: 'chip s2' }, 'هشدار') : null),
+        h('p', { class: 'small muted' }, occLabel(x.o) + solarOf(x)), x.o.text ? h('p', { class: 'small', style: 'white-space:pre-line' }, x.o.text) : null,
+        h('div', { class: 'row' }, sugs(x.o).map((g) => h('button', { class: 'btn sm', type: 'button', onclick: () => openSuggest(g, i) }, '＋ ' + g.sn + (g.tp ? ': ' + g.tp : ''))))))) : null)) : null);
+  }
+  function openOcc(i) { ui.od = { i, err: '', o: i == null ? { cal: 'lunar', m: lparts(todayUTC()).m, d: null, to: null, title: '', text: '', warn: false, cat: null, sk: 'habit', sn: '' } : JSON.parse(JSON.stringify(S.occ[i])) }; const o = ui.od.o; o.list = sugs(o).map((g) => ({ cat: g.cat, sk: g.sk || 'habit', sn: g.sn, tp: g.tp })); render(); }
+  function occDlg() {
+    const D = ui.od, o = D.o, fld = (l, el) => h('div', { class: 'field', style: 'flex:1;min-width:110px' }, h('label', {}, l), el);
+    const sel = (val, opts, on) => h('select', { class: 'input', value: val == null ? '' : String(val), onchange: (e) => on(e.target.value === '' ? null : +e.target.value) }, opts.map((x) => h('option', { value: x[0] == null ? '' : String(x[0]) }, x[1])));
+    const days = [[null, '—']].concat(Array.from({ length: o.cal === 'solar' ? 31 : 30 }, (_, i) => [i + 1, fa(i + 1)]));
+    const submit = () => {
+      const t = (o.title || '').trim(), L = o.list.map((g) => ({ cat: g.cat, sk: g.sk, sn: (g.sn || '').trim(), tp: g.tp })).filter((g) => g.sn || g.cat != null), first = L[0] || { cat: null, sk: 'habit', sn: '' }; let e = '';
+      if (t.length < 3) e = 'عنوان را بنویس (حداقل ۳ حرف).'; else if (o.d && o.to && o.to < o.d) e = 'روز پایان قبل از روز شروع است.';
+      else if (o.warn && !(o.text || '').trim()) e = 'متن هشدار را بنویس.'; else if (L.some((g) => g.cat == null || !g.sn)) e = 'هر پیشنهاد هم دسته می‌خواهد هم عنوان.';
+      if (e) { D.err = e; render(); return; }
+      const r = { id: o.id || uid(), cal: o.cal || 'lunar', x: L.slice(1), m: o.m, d: o.d || null, to: o.d ? (o.to || null) : null, title: t, text: (o.text || '').trim(), warn: !!o.warn, cat: first.cat, sk: first.sk, sn: first.sn, tp: first.tp };
+      S.occ = S.occ || []; if (D.i == null) S.occ.push(r); else S.occ[D.i] = r; ui.od = null; save(); render();
+    };
+    return h('div', { class: 'dlg-bg' }, h('div', { class: 'dlg' },
+      h('h2', {}, D.i == null ? 'مناسبت جدید' : 'ویرایش مناسبت'),
+      fld('تقویم', h('select', { class: 'input', value: o.cal || 'lunar', onchange: (e) => { o.cal = e.target.value; render(); } }, h('option', { value: 'lunar' }, 'قمری'), h('option', { value: 'solar' }, 'شمسی'))),
+      fld('ماه', sel(o.m, (o.cal === 'solar' ? PM : LM).map((x, i) => [i + 1, x]), (v) => { o.m = v; })),
+      h('div', { class: 'row' }, fld('از روز (اختیاری)', sel(o.d, days, (v) => { o.d = v; })), fld('تا روز (اختیاری)', sel(o.to, days, (v) => { o.to = v; }))),
+      fld('عنوان', h('input', { class: 'input', value: o.title, oninput: (e) => { o.title = e.target.value; } })),
+      fld('توضیح یا هشدارها (هر هشدار در یک خط)', h('textarea', { class: 'input', value: o.text || '', oninput: (e) => { o.text = e.target.value; } })),
+      h('label', { class: 'chk' }, h('input', { type: 'checkbox', checked: o.warn ? '' : null, onchange: (e) => { o.warn = e.target.checked; } }), 'هشدار ظرفیت (برنامهٔ این ماه سبک‌تر نوشته شود)'),
+      h('b', {}, 'پیشنهادهای هدف (اختیاری)'),
+      o.list.map((g, n) => h('div', { class: 'sub-card' },
+        h('div', { class: 'row' }, fld('دسته', sel(g.cat, [[null, '—']].concat(A.map((x, i) => [i, x])), (v) => { g.cat = v; })),
+          fld('نوع', h('select', { class: 'input', value: g.sk, onchange: (e) => { g.sk = e.target.value; } }, ['habit', 'activity'].map((k) => h('option', { value: k }, KN[k]))))),
+        fld('عنوان پیشنهادی', h('input', { class: 'input', value: g.sn, placeholder: 'مثلا: قرائت قرآن', oninput: (e) => { g.sn = e.target.value; } })),
+        fld('موضوع مطالعه (اختیاری)', h('input', { class: 'input', value: g.tp || '', oninput: (e) => { g.tp = e.target.value; } })),
+        h('button', { class: 'btn danger sm', type: 'button', onclick: () => { o.list.splice(n, 1); render(); } }, 'حذف این پیشنهاد'))),
+      h('button', { class: 'btn sm', type: 'button', onclick: () => { o.list.push({ cat: null, sk: 'habit', sn: '' }); render(); } }, '＋ پیشنهاد'),
+      D.err ? h('div', { class: 'notice err' }, D.err) : null,
+      h('div', { class: 'row' }, h('button', { class: 'btn primary grow', type: 'button', onclick: submit }, 'ذخیره'),
+        D.i != null ? h('button', { class: 'btn danger', type: 'button', onclick: () => { S.occ.splice(D.i, 1); ui.od = null; save(); render(); } }, 'حذف') : null,
+        h('button', { class: 'btn', type: 'button', onclick: () => { ui.od = null; render(); } }, 'بستن'))));
+  }
+  function screenSettings() {
+    const L = occs().map((o, i) => [o, i]).sort((a, b) => (a[0].cal === 'solar') - (b[0].cal === 'solar') || a[0].m - b[0].m || (a[0].d || 0) - (b[0].d || 0));
+    const ta = h('textarea', { class: 'mono input', style: 'display:none', placeholder: '[{"m":9,"title":"ماه رمضان","warn":true,"text":"...","cat":0,"sk":"habit","sn":"..."}]' });
+    return h('div', { class: 'stack' }, calCard(),
+      h('div', { class: 'card stack' }, h('div', { class: 'row' }, h('h2', { class: 'grow' }, 'جدول مناسبت‌ها'), h('button', { class: 'btn sm primary', type: 'button', onclick: () => openOcc(null) }, '＋ مناسبت')),
+        h('p', { class: 'hint' }, 'برای هر ماهِ دوره، پیشنهاد هدف و هشدار ظرفیت از این جدول می‌آید. تاریخ‌ها از تقویم قمری اصلاح‌شده حساب می‌شوند و مناسبت چندماهه در هر ماه نشان داده می‌شود.'),
+        L.length ? h('div', { class: 'sc' }, h('table', {}, h('tr', {}, ['ماه', 'روز', 'عنوان', 'نوع', ''].map((x) => h('th', {}, x))),
+          L.map((r) => h('tr', {}, h('td', {}, (r[0].cal === 'solar' ? PM : LM)[r[0].m - 1]), h('td', {}, r[0].d ? fa(r[0].d) + (r[0].to && r[0].to !== r[0].d ? '–' + fa(r[0].to) : '') : 'کل ماه'), h('td', {}, r[0].title),
+            h('td', {}, r[0].warn ? h('span', { class: 'chip s2' }, 'هشدار') : null, r[0].sn ? h('span', { class: 'chip pro' }, 'پیشنهاد') : null), h('td', {}, h('button', { class: 'btn sm', type: 'button', onclick: () => openOcc(r[1]) }, 'ویرایش')))))) : h('p', { class: 'muted' }, 'هنوز مناسبتی ثبت نشده. با «＋ مناسبت» اضافه کن یا JSON وارد کن.')),
+      h('div', { class: 'card stack' }, h('h2', {}, 'ورود و خروج مناسبت‌ها'), h('div', { class: 'row' },
+        h('button', { class: 'btn sm', type: 'button', onclick: () => { ta.style.display = 'block'; ta.value = JSON.stringify(occs(), null, 1); ta.select(); } }, 'خروجی JSON'),
+        h('button', { class: 'btn sm', type: 'button', onclick: () => { if (ta.style.display === 'none') { ta.style.display = 'block'; ta.value = ''; return; }
+          try { const a = JSON.parse(ta.value); if (!Array.isArray(a)) throw new Error('x'); let n = 0; S.occ = S.occ || [];
+            a.forEach((o) => { if (!o || !(o.m >= 1 && o.m <= 12) || String(o.title || '').trim().length < 3) return; if (S.occ.some((x) => (x.cal || 'lunar') === (o.cal || 'lunar') && x.m === o.m && (x.d || null) === (o.d || null) && x.title === o.title)) return;
+              S.occ.push({ id: uid(), cal: o.cal === 'solar' ? 'solar' : 'lunar', x: Array.isArray(o.x) ? o.x.filter((g) => g && g.sn && A[g.cat]) : undefined, m: +o.m, d: o.d || null, to: o.d ? (o.to || null) : null, title: String(o.title).trim(), text: String(o.text || '').trim(), warn: !!o.warn, cat: o.sn && o.cat != null ? +o.cat : null, sk: o.sk === 'activity' ? 'activity' : 'habit', sn: String(o.sn || '').trim(), tp: o.tp ? String(o.tp) : undefined }); n++; });
+            save(); render(); toast(fa(n) + ' مناسبت اضافه شد'); } catch (e) { toast('JSON نامعتبر است'); } } }, 'ورود JSON (افزودن)'),
+        L.length ? h('button', { class: 'btn danger sm', type: 'button', onclick: () => { if (!ui.occClear) { ui.occClear = true; render(); return; } S.occ = []; ui.occClear = false; save(); render(); } }, ui.occClear ? 'مطمئنم؛ همه حذف شود' : 'حذف همهٔ مناسبت‌ها') : null), ta));
+  }
+
+  /* ---------- تقویم و مناسبت‌ها: ماه | روز | مناسبت ---------- */
+  function screenOcc() {
+    const c = ui.oct || 'lunar', NAMES = c === 'solar' ? PM : LM, L = occs().filter((o) => (o.cal || 'lunar') === c).sort((a, b) => a.m - b.m || (a.d || 0) - (b.d || 0) || (b.to || 0) - (a.to || 0));
+    const pills = h('div', { class: 'pills' }, [['lunar', 'قمری'], ['solar', 'شمسی']].map((x) => h('button', { class: 'tg' + (c === x[0] ? ' on' : ''), type: 'button', onclick: () => { ui.oct = x[0]; render(); } }, x[1])));
+    const rows = [];
+    NAMES.forEach((name, i) => {
+      const list = L.filter((o) => o.m === i + 1);
+      list.forEach((o, j) => {
+        const whole = !o.d, range = o.d && o.to && o.to > o.d;
+        rows.push(h('tr', { class: (j ? '' : 'first ') + (whole || range ? 'multi' : '') },
+          j ? null : h('th', { class: 'om', scope: 'rowgroup', rowspan: String(list.length), style: 'background:' + MC[i] }, name),
+          h('td', { class: 'od' }, whole ? 'کل ماه' : range ? fa(o.d) + ' تا ' + fa(o.to) : fa(o.d)),
+          h('td', {}, o.title, range ? [' ', h('span', { class: 'chip pro' }, fa(o.to - o.d + 1) + ' روزه')] : null)));
+      });
+    });
+    return h('div', { class: 'stack' },
+      h('p', { class: 'hint' }, 'مناسبت‌های چندروزه با رنگ متمایز نشان داده شده‌اند. برای افزودن یا ویرایش، به تنظیمات برو.'), pills,
+      h('table', { class: 'occ' }, h('thead', {}, h('tr', {}, [c === 'solar' ? 'ماه شمسی' : 'ماه قمری', 'روز', 'مناسبت'].map((x) => h('th', {}, x)))), h('tbody', {}, rows)));
+  }
+
+  /* ---------- مسیریابی و رندر (هم‌ساختار برنامهٔ اصلی) ---------- */
+  const TABS = [['goals', 'اهداف',
+    '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/></svg>'],
+    ['calc', 'ارزیابی', '<svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12l3 3 5-6"/></svg>'],
+    ['occ', 'تقویم', '<svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M8 3v4M16 3v4"/></svg>']];
+  const SCREENS = { goals: screenGoals, calc: screenCalc, occ: screenOcc, settings: screenSettings };
+  const TITLES = { goals: 'اهداف', calc: 'ارزیابی و تحلیل', occ: 'تقویم و مناسبت‌ها', settings: 'تنظیمات' };
+  function renderTabs() {
+    const nav = $('#tabs .inner');
+    if (!nav.children.length) TABS.forEach((t) => { const b = h('button', { class: 'tab', type: 'button', 'data-tab': t[0], onclick: () => { location.hash = t[0]; } }, h('span', {}), h('span', {}, t[1])); b.firstChild.innerHTML = t[2]; nav.append(b); });
+    Array.prototype.forEach.call(nav.children, (b) => { if (b.getAttribute('data-tab') === ui.tab) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+  }
+  function render() {
+    const y = window.scrollY;
+    $('#topbar h1').textContent = TITLES[ui.tab];
+    $('#view').replaceChildren(SCREENS[ui.tab]());
+    renderTabs(); const dl = $('#dlg'), top = (dl.querySelector('.dlg') || {}).scrollTop || 0; dl.replaceChildren(...(ui.dlg ? [dlgEl()] : ui.od ? [occDlg()] : [])); const box = dl.querySelector('.dlg'); if (box) box.scrollTop = top; window.scrollTo(0, y);
+  }
+  function route() {
+    const n = (location.hash || '').replace('#', ''); const next = SCREENS[n] ? n : 'goals';
+    if (next !== ui.tab) { ui.tab = next; ui.confirmEnd = false; ui.dlg = null; ui.od = null; window.scrollTo(0, 0); } render();
+  }
+  $('#gear').addEventListener('click', () => { location.hash = ui.tab === 'settings' ? 'goals' : 'settings'; });
+  window.addEventListener('hashchange', route);
+
+  /* ---------- هماهنگی با برنامهٔ لقمه (فقط خواندن) ---------- */
+  const read = (k) => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
+  const names = (l) => (Array.isArray(l) ? l : []).map((x) => ({ id: x.id || x.name, name: x.name }));
+  const fromCats = (cats) => names((Array.isArray(cats) ? cats : []).flatMap((c) => c.items || []));
+  SRC.current = () => names(((read('loqme:v1') || {}).habits || []).filter((x) => x.active !== false));
+  SRC.alef = () => fromCats(read('loqme:library'));
+  SRC.library = () => fromCats(typeof LIBRARY !== 'undefined' ? LIBRARY : []);
+  function applyTheme() {
+    const st = (read('loqme:v1') || {}).settings || {}, r = document.documentElement;
+    if (['green', 'amber', 'violet'].includes(st.theme)) r.setAttribute('data-theme', st.theme); else r.removeAttribute('data-theme');
+    if (st.themeMode === 'light' || st.themeMode === 'dark') r.setAttribute('data-mode', st.themeMode); else r.removeAttribute('data-mode');
+    r.style.zoom = [1.15, 1.3].includes(st.fontScale) ? String(st.fontScale) : '';
+    const bg = getComputedStyle(r).getPropertyValue('--bg').trim(); if (bg) $('meta[name="theme-color"]').setAttribute('content', bg);
+  }
+  applyTheme();
+  window.addEventListener('storage', (e) => { if (e.key === 'loqme:v1') applyTheme(); });
+  /* چاپ همیشه با رنگ روشن */
+  window.addEventListener('beforeprint', () => { document.documentElement.setAttribute('data-mode', 'light'); document.documentElement.style.zoom = ''; });
+  window.addEventListener('afterprint', applyTheme);
+
+  /* همان قفل برنامهٔ لقمه */
+  const lock = read('loqme:lock'); let hiddenAt = 0, fails = 0, until = 0;
+  const b64 = (t) => Uint8Array.from(atob(t), (c) => c.charCodeAt(0));
+  async function check(v) {
+    const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(v), 'PBKDF2', false, ['deriveBits']);
+    const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: b64(lock.salt), iterations: 150000, hash: 'SHA-256' }, k, 256);
+    return btoa(String.fromCharCode(...new Uint8Array(bits))) === lock.hash;
+  }
+  function lockShow() {
+    if ($('#lock-ov')) return;
+    const msg = h('p', { class: 'small muted', 'aria-live': 'polite' }, lock.mode === 'pin' ? 'پین را وارد کن' : 'رمز را وارد کن');
+    const inp = h('input', { class: 'input', type: 'password', maxlength: '8', inputmode: lock.mode === 'pin' ? 'numeric' : 'text', 'aria-label': 'رمز ورود' });
+    const go = async () => {
+      if (Date.now() < until) { msg.textContent = 'کمی صبر کن'; return; }
+      let ok = false; try { ok = await check(inp.value); } catch (e) { ok = false; }
+      if (ok) { fails = 0; $('#lock-ov').remove(); $('#app').inert = false; $('#tabs').inert = false; $('#dlg').inert = false; return; }
+      inp.value = ''; msg.textContent = 'اشتباه است';
+      if (++fails >= 5) { until = Date.now() + 30000; fails = 0; msg.textContent = '۵ بار اشتباه؛ ۳۰ ثانیه صبر کن'; }
+    };
+    inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); });
+    $('#app').inert = true; $('#tabs').inert = true; $('#dlg').inert = true;
+    document.body.append(h('div', { id: 'lock-ov', class: 'lock-ov', role: 'dialog', 'aria-modal': 'true' }, h('h2', {}, 'لقمه | loqme'), msg, inp, h('button', { class: 'btn primary', type: 'button', onclick: go }, 'ورود'), h('a', { class: 'btn ghost sm', href: 'index.html' }, 'بازگشت به لقمه')));
+  }
+  if (lock && lock.hash) {
+    lockShow();
+    document.addEventListener('visibilitychange', () => { if (document.hidden) hiddenAt = Date.now(); else if (hiddenAt && Date.now() - hiddenAt >= (lock.auto || 0) * 60000) lockShow(); });
+  }
+
+  /* sw.js لقمه فایل‌ها را اول از حافظه می‌دهد؛ اگر این فایل روی سرور عوض شده، نسخهٔ ذخیره‌شده‌اش پاک و تازه می‌شود */
+  async function freshen() {
+    if (!window.caches || !/^https?:$/.test(location.protocol)) return;
+    try {
+      const res = await fetch(location.pathname, { method: 'HEAD', cache: 'no-store' }); if (!res.ok) return;
+      const tag = res.headers.get('etag') || res.headers.get('last-modified'); if (!tag) return;
+      const old = localStorage.getItem('loqme:goals-tag'); localStorage.setItem('loqme:goals-tag', tag);
+      if (!old || old === tag) return;
+      for (const n of await caches.keys()) if (n.startsWith('loqme-')) await (await caches.open(n)).delete(location.pathname, { ignoreSearch: true });
+      location.reload();
+    } catch (e) { /* آفلاین */ }
+  }
+  freshen();
+  window.__loqmeGoals = { get state() { return S; }, screens: SCREENS, key: KEY, sources: SRC, setOccasions: (l) => { S.occ = l; save(); render(); } };
+  route();
+})();
+</script></body></html>
