@@ -1,8 +1,8 @@
 /* loqme service worker — نسخه‌ی برنامه: 3.8.0 */
-const VERSION = '3.9.3';
-const BUILD = 8; // با هر انتشار بدون تغییر شماره‌ی نسخه، این عدد را یکی بالا ببر
+const VERSION = '3.10.0';
+const BUILD = 9; // با هر انتشار بدون تغییر شماره‌ی نسخه، این عدد را یکی بالا ببر
 const CACHE = 'loqme-' + VERSION + '-b' + BUILD;
-const FILES = ['./', './index.html', './style.css', './version.js', './core.js', './data.js', './app.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './maskable-512.png'];
+const FILES = ['./', './index.html', './style.css', './version.js', './core.js', './data.js', './app.js', './goals.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './maskable-512.png'];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: 'reload' })))));
 });

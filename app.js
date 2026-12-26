@@ -295,6 +295,22 @@
     if (ch) microFixed = true;
   })();
   const pad2 = (n) => (n < 10 ? '0' + n : '' + n);
+  /* اهداف سه‌ماهه (goals.html): کلید جدا؛ ساختار داخلش دست نمی‌خورد */
+  const GOALS_KEY = 'loqme:goals';
+  const isGoals = (g) => !!g && typeof g === 'object' && !Array.isArray(g);
+  function goalsGet() { try { const g = JSON.parse(localStorage.getItem(GOALS_KEY) || 'null'); return isGoals(g) ? g : null; } catch (e) { return null; } }
+  // پشتیبانِ بدون اهداف، اهداف فعلی را دست نمی‌زند؛ false یعنی نوشتن ناموفق بود
+  function goalsRestore(g) {
+    if (!isGoals(g)) return true;
+    const t = JSON.stringify(g);
+    for (;;) {
+      try { localStorage.setItem(GOALS_KEY, t); return true; }
+      catch (e) {
+        const a = AB.list(); if (a.length <= 1) return false;
+        a.shift(); if (!AB.write(a)) return false;
+      }
+    }
+  }
   // پشتیبان خودکار داخل برنامه: آخرین MAX نسخه، هنگام خروج و قبل از حذف/بازیابی
   const AB = {
     KEY: 'loqme:autobackups', MAX: 8,
@@ -322,12 +338,14 @@
     },
     take(reason) {
       if (!Store.ok || wiping || Store.stale()) return;
-      if (!S.habits.length && !S.cycles.length && !S.logs.length) return;
+      const goals = goalsGet();
+      // داده‌ی خالی فقط وقتی اهداف هست و پیش از حذف یا بازیابی نگه داشته می‌شود
+      if (!S.habits.length && !S.cycles.length && !S.logs.length && (!goals || reason === 'exit')) return;
       const json = JSON.stringify(S);
       const arr = this.list();
       const last = arr[arr.length - 1];
-      if (last && last.json === json) return;
-      arr.push({ at: new Date().toISOString(), reason: reason, summary: C.summarize(S), json: json, lib: userLib || null });
+      if (last && last.json === json && JSON.stringify(last.goals || null) === JSON.stringify(goals)) return;
+      arr.push({ at: new Date().toISOString(), reason: reason, summary: C.summarize(S), json: json, lib: userLib || null, goals: goals });
       while (arr.length > this.MAX) arr.shift();
       this.write(arr);
     },
@@ -370,10 +388,12 @@
       this.busy = true;
       try {
         if (!this.ready) await this.load();
-        if (!S.habits.length && !S.cycles.length && !S.logs.length) return;
         const day = C.todayISO(); const had = this.items.some((x) => x.day === day);
+        const goals = goalsGet();
+        // داده‌ی خالی هیچ‌وقت روی نسخه‌ی امروز نوشته نمی‌شود
+        if (!S.habits.length && !S.cycles.length && !S.logs.length && (!goals || had)) return;
         if (had && !force) return;
-        const entry = { day: day, at: new Date().toISOString(), summary: C.summarize(S), json: JSON.stringify(S), lib: userLib || null };
+        const entry = { day: day, at: new Date().toISOString(), summary: C.summarize(S), json: JSON.stringify(S), lib: userLib || null, goals: goals };
         const db = await this.open();
         await new Promise((res, rej) => {
           const tx = db.transaction(this.ST, 'readwrite'); const st = tx.objectStore(this.ST);
@@ -1902,6 +1922,7 @@
     const root = h('div', { class: 'stack' });
     root.append(h('button', { class: 'btn primary block', type: 'button', 'aria-label': 'عادت جدید', title: 'عادت جدید', id: 'new-habit', onclick: () => openHabitSheet(null) }, icon('plus', 24)));
     if (C.chainsUnlocked(S)) root.append(h('a', { class: 'btn block chain-link', href: '#chains', id: 'open-chains' }, icon('chains', 20), ' زنجیره‌های عادت' + (S.chains.length ? ' (' + fa(S.chains.length) + ')' : '')));
+    root.append(h('a', { class: 'btn block', href: 'goals.html', id: 'open-goals', style: 'text-align:center;text-decoration:none', onclick: givePass }, 'هدف‌نویسی'));
     const actives = S.habits.filter((x) => x.active);
     const inactives = S.habits.filter((x) => !x.active);
     if (!S.habits.length) {
@@ -2456,7 +2477,7 @@
   let userLib = Lib.get();
   function lib() { return userLib || emptyTable(); }
   // متن پشتیبان اصلی: داده‌ها + جدول الف
-  function appBackupText() { const o = JSON.parse(C.exportJSON(S)); if (userLib) o.library = userLib; return JSON.stringify(o, null, 1); }
+  function appBackupText() { const o = JSON.parse(C.exportJSON(S)); if (userLib) o.library = userLib; const g = goalsGet(); if (g) o.goals = g; return JSON.stringify(o, null, 1); }
   function restoreLib(l) { if (!l) return; try { const n = libNorm(l); Lib.set(n); userLib = n; } catch (e) { /* ignore */ } }
   function libSave(v) { const n = libNorm(v); Lib.set(n); userLib = n; render(); return n; }
   function libCount(l) { return l.reduce((a, c) => a + c.items.length, 0); }
@@ -3050,15 +3071,30 @@
   function lockForgot() {
     const ov = lockOverlay(); let armed = false;
     ov.replaceChildren(h('h2', {}, 'فراموشی رمز'),
-      h('p', { class: 'small muted', style: 'text-align:center;max-width:320px' }, 'رمز بازیابی ندارد. تنها راه این است که همه‌ی داده‌های روی این گوشی پاک شود و بعد از فایل پشتیبانی که قبلاً گرفته‌ای بازیابی کنی. نسخه‌های خودکار هم پاک می‌شوند.'),
+      h('p', { class: 'small muted', style: 'text-align:center;max-width:320px' }, 'رمز بازیابی ندارد. تنها راه این است که همه‌ی داده‌های روی این گوشی، از جمله اهداف سه‌ماهه، پاک شود و بعد از فایل پشتیبانی که قبلاً گرفته‌ای بازیابی کنی. نسخه‌های خودکار هم پاک می‌شوند. پشتیبان‌هایی که پیش از نسخه‌ی ۳٫۱۰٫۰ گرفته شده‌اند اهداف را ندارند.'),
       h('button', { class: 'btn danger', type: 'button', id: 'ov-wipe', onclick: (e) => {
         if (!armed) { armed = true; e.currentTarget.textContent = 'مطمئنم، همه چیز پاک شود'; return; }
         e.currentTarget.disabled = true; wipeDevice();
       } }, 'پاک کردن همه‌ی داده‌ها و قفل'),
       h('button', { class: 'btn', type: 'button', onclick: lockShow }, 'بازگشت'));
   }
+  // گذر یک‌بارمصرف بین لقمه و اهداف: فقط همان زبانه، چند ثانیه، و با اولین بازشدن مصرف می‌شود
+  const PASS_KEY = 'loqme:pass';
+  function givePass() {
+    const ov = document.getElementById('lock-ov');
+    if (!(lockCfg && lockCfg.hash) || (ov && !ov.hidden)) return;
+    try { sessionStorage.setItem(PASS_KEY, JSON.stringify({ t: Date.now(), salt: lockCfg.salt })); } catch (e) { /* ignore */ }
+  }
+  function takePass() {
+    try {
+      const p = JSON.parse(sessionStorage.getItem(PASS_KEY) || 'null'); sessionStorage.removeItem(PASS_KEY);
+      const nav = performance.getEntriesByType('navigation')[0];
+      return !!p && !!lockCfg && p.salt === lockCfg.salt && Date.now() - p.t < 10000 && !(nav && nav.type !== 'navigate');
+    } catch (e) { return false; }
+  }
   function lockInit() {
-    if (lockCfg && lockCfg.hash) lockShow();
+    const passed = takePass();
+    if (lockCfg && lockCfg.hash && !passed) lockShow();
     document.addEventListener('visibilitychange', () => {
       if (!(lockCfg && lockCfg.hash) || lk.busy) return;
       if (document.hidden) lk.hiddenAt = Date.now();
@@ -3296,6 +3332,7 @@
         if (!armed) { armed = true; e.currentTarget.textContent = 'مطمئنم، جایگزین شود'; e.currentTarget.classList.add('danger'); return; }
         const restored = C.normalizeState(JSON.parse(b.json));
         AB.take('before-restore');
+        if (!goalsRestore(b.goals)) { toast('جا برای ذخیره‌ی اهداف نیست؛ چیزی بازیابی نشد'); return; }
         restoreLib(b.lib);
         S = restored; ui.date = null; ui.dashCycle = null; ui.openCycle = null;
         commit(); toast('بازیابی شد');
@@ -3433,7 +3470,7 @@
   };
   // هر روز که برنامه باز می‌شود، اگر مرورگر اجازه بدهد بی‌صدا در پوشه ذخیره می‌کند
   async function autoFolderBackup() {
-    if (!FOLDER.handle || !S.logs.length || FOLDER.lastSavedAgo() < 20 * 3600 * 1000) return;
+    if (!FOLDER.handle || (!S.logs.length && !goalsGet()) || FOLDER.lastSavedAgo() < 20 * 3600 * 1000) return;
     if (await FOLDER.save(false) === 'ok') { markBackup(); toast('پشتیبان در پوشه ذخیره شد'); }
   }
   function folderBox() {
@@ -3468,9 +3505,9 @@
       let prev = null; try { prev = localStorage.getItem('loqme:lastrun'); } catch (e) { /* ignore */ }
       const cur = CFG.APP_VERSION;
       const bigger = !prev || verCmp(this.mm(prev) + '.0', this.mm(cur) + '.0') < 0;
-      const hasData = S.habits.length || S.cycles.length;
+      const hasData = S.habits.length || S.cycles.length || goalsGet();
       if (bigger && hasData && raw && !Store.idbFailed) {
-        this.rec = { at: new Date().toISOString(), from: prev || '', to: cur, summary: C.summarize(S), json: JSON.stringify(raw), lib: userLib || null, keepUntil: new Date(Date.now() + this.DAYS * 86400000).toISOString(), warnedAt: null };
+        this.rec = { at: new Date().toISOString(), from: prev || '', to: cur, summary: C.summarize(S), json: JSON.stringify(raw), lib: userLib || null, goals: goalsGet(), keepUntil: new Date(Date.now() + this.DAYS * 86400000).toISOString(), warnedAt: null };
         if (!(await this.persist())) this.rec = null;
       }
       try { localStorage.setItem('loqme:lastrun', cur); } catch (e) { /* ignore */ }
@@ -3638,8 +3675,8 @@
         onclick: () => {
           err.hidden = true; box.replaceChildren();
           try {
-            let libOnly = null, rawLib = null;
-            try { const p0 = JSON.parse(ta.value); if (p0 && (p0.app === 'loqme-library' || p0.app === 'lugh' + 'meh-library')) libOnly = libNorm(p0.library); else if (p0 && p0.library) rawLib = p0.library; } catch (e) { /* ignore */ }
+            let libOnly = null, rawLib = null, rawGoals = null;
+            try { const p0 = JSON.parse(ta.value); if (p0 && (p0.app === 'loqme-library' || p0.app === 'lugh' + 'meh-library')) libOnly = libNorm(p0.library); else if (p0) { rawLib = p0.library || null; rawGoals = isGoals(p0.goals) ? p0.goals : null; } } catch (e) { /* ignore */ }
             if (libOnly) {
               box.append(h('div', { class: 'notice warn' }, 'این فایل فقط جدول الف است (' + fa(libOnly.length) + ' سربرگ و ' + fa(libCount(libOnly)) + ' مورد). «جایگزینی کامل» جدول الف‌ی فعلی را عوض می‌کند؛ «ادغام» مورد‌های تازه را به آن اضافه می‌کند.'),
                 h('div', { class: 'actions' },
@@ -3650,7 +3687,8 @@
             const parsed = C.importJSON(ta.value);
             const s = C.summarize(parsed);
             box.append(h('div', { class: 'notice warn' }, 'این پشتیبان ' + fa(s.habits) + ' عادت، ' + fa(s.cycles) + ' دوره و ' + fa(s.logs) + ' ثبت دارد. با بازیابی، همه داده‌های فعلی جایگزین می‌شوند.'),
-              h('button', { class: 'btn danger solid', type: 'button', onclick: () => { AB.take('before-restore'); restoreLib(rawLib); S = parsed; ui.date = null; ui.dashCycle = null; commit(); api.close(); toast('بازیابی شد'); } }, 'جایگزین کن'));
+              h('p', { class: 'small', id: 'im-goals' }, rawGoals ? 'اهداف سه‌ماهه هم در این پشتیبان هست و جایگزین اهداف فعلی می‌شود.' : 'این پشتیبان اهداف سه‌ماهه ندارد؛ اهداف فعلی دست‌نخورده می‌مانند.'),
+              h('button', { class: 'btn danger solid', type: 'button', onclick: () => { AB.take('before-restore'); if (!goalsRestore(rawGoals)) { showErr(err, 'جا برای ذخیره‌ی اهداف نیست؛ چیزی بازیابی نشد.'); return; } restoreLib(rawLib); S = parsed; ui.date = null; ui.dashCycle = null; commit(); api.close(); toast('بازیابی شد'); } }, 'جایگزین کن'));
           } catch (e) { showErr(err, e.message); }
         },
       }, 'بررسی پشتیبان');
@@ -3687,10 +3725,13 @@
     });
   }
   function openResetSheet() {
+    const box = goalsGet() ? h('input', { type: 'checkbox', id: 'reset-goals' }) : null;
     openSheet('حذف همه داده‌ها', (api) => h('div', { class: 'stack' },
       h('p', {}, 'همه عادت‌ها، دوره‌ها و ثبت‌ها پاک می‌شوند و قابل برگشت نیستند، مگر پشتیبان داشته باشی.'),
+      box ? h('label', { class: 'row', style: 'gap:8px;align-items:center' }, box, h('span', {}, 'اهداف سه‌ماهه هم پاک شود')) : null,
+      box ? h('p', { class: 'tiny muted' }, 'اگر تیک نزنی، اهداف سه‌ماهه می‌مانند.') : null,
       h('div', { class: 'actions' },
-        h('button', { class: 'btn danger solid', type: 'button', onclick: () => { AB.take('before-delete'); S = C.newState(); Store.wipe(); ui.date = null; ui.dashCycle = null; ui.openCycle = null; commit(); api.close(); goTab('today'); toast('همه داده‌ها حذف شد'); } }, 'حذف کن'),
+        h('button', { class: 'btn danger solid', type: 'button', onclick: () => { AB.take('before-delete'); if (box && box.checked) { try { localStorage.removeItem(GOALS_KEY); } catch (e) { /* ignore */ } } S = C.newState(); Store.wipe(); ui.date = null; ui.dashCycle = null; ui.openCycle = null; commit(); api.close(); goTab('today'); toast('همه داده‌ها حذف شد'); } }, 'حذف کن'),
         h('button', { class: 'btn', type: 'button', onclick: api.close }, 'انصراف'))));
   }
 

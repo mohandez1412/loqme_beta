@@ -110,7 +110,7 @@ body{background:#fff;padding:0;-webkit-print-color-adjust:exact;print-color-adju
 @media print{#topbar .gear{display:none!important}}
 </style></head>
 <body>
-<div id="app"><header id="topbar"><h1>اهداف سه‌ماهه</h1><a class="btn sm back" href="index.html">لقمه</a><button id="gear" class="gear" type="button" aria-label="تنظیمات"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 0 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 0 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 0 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 0 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></header><main id="view"></main></div>
+<div id="app"><header id="topbar"><h1>اهداف سه‌ماهه</h1><a class="btn sm back" id="to-loqme" href="index.html">لقمه</a><button id="gear" class="gear" type="button" aria-label="تنظیمات"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 0 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 0 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 0 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 0 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></header><main id="view"></main></div>
 <nav id="tabs" aria-label="بخش‌های هدف‌نویسی"><div class="inner"></div></nav>
 <div id="dlg"></div>
 <div id="toast" role="status" aria-live="polite"></div>
@@ -456,7 +456,7 @@ body{background:#fff;padding:0;-webkit-print-color-adjust:exact;print-color-adju
   }
   function dataCard() {
     const ta = h('textarea', { class: 'mono input', style: 'display:none' });
-    return h('div', { class: 'card stack nop' }, h('h2', {}, 'پشتیبان‌گیری'), h('p', { class: 'small muted' }, 'پشتیبان برنامهٔ لقمه شامل اهداف نیست؛ اینجا جدا پشتیبان بگیر.'), h('div', { class: 'row' },
+    return h('div', { class: 'card stack nop' }, h('h2', {}, 'پشتیبان‌گیری'), h('p', { class: 'small muted' }, 'اهداف در پشتیبان برنامه‌ی لقمه هم ذخیره می‌شوند.'), h('div', { class: 'row' },
       h('button', { class: 'btn sm', type: 'button', onclick: () => { ta.style.display = 'block'; ta.value = JSON.stringify({ app: 'loqme-goals', v: 3, data: S }); ta.select(); } }, 'خروجی JSON'),
       h('button', { class: 'btn sm', type: 'button', onclick: () => { const u = URL.createObjectURL(new Blob([JSON.stringify({ app: 'loqme-goals', v: 3, data: S })], { type: 'application/json' })); const a = h('a', { href: u, download: 'loqme-goals.json' }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 1000); } }, 'دانلود فایل پشتیبان'),
       h('button', { class: 'btn sm', type: 'button', onclick: (e) => { if (ta.style.display === 'none') { ta.style.display = 'block'; ta.value = ''; ta.placeholder = 'داده را بچسبان و دوباره «ورود JSON» را بزن'; return; }
@@ -686,7 +686,9 @@ body{background:#fff;padding:0;-webkit-print-color-adjust:exact;print-color-adju
     const bg = getComputedStyle(r).getPropertyValue('--bg').trim(); if (bg) $('meta[name="theme-color"]').setAttribute('content', bg);
   }
   applyTheme();
-  window.addEventListener('storage', (e) => { if (e.key === 'loqme:v1') applyTheme(); });
+  window.addEventListener('storage', (e) => { if (e.key === 'loqme:v1') applyTheme(); if (e.key === KEY) location.reload(); });
+  /* برگشت از حافظه‌ی مرورگر: داده‌ی قدیمی نباید دوباره روی داده‌ی تازه نوشته شود */
+  window.addEventListener('pageshow', (e) => { if (e.persisted) location.reload(); });
   /* چاپ همیشه با رنگ روشن */
   window.addEventListener('beforeprint', () => { document.documentElement.setAttribute('data-mode', 'light'); document.documentElement.style.zoom = ''; });
   window.addEventListener('afterprint', applyTheme);
@@ -714,8 +716,22 @@ body{background:#fff;padding:0;-webkit-print-color-adjust:exact;print-color-adju
     $('#app').inert = true; $('#tabs').inert = true; $('#dlg').inert = true;
     document.body.append(h('div', { id: 'lock-ov', class: 'lock-ov', role: 'dialog', 'aria-modal': 'true' }, h('h2', {}, 'لقمه | loqme'), msg, inp, h('button', { class: 'btn primary', type: 'button', onclick: go }, 'ورود'), h('a', { class: 'btn ghost sm', href: 'index.html' }, 'بازگشت به لقمه')));
   }
+  /* گذر یک‌بارمصرف بین لقمه و اهداف */
+  const PASS_KEY = 'loqme:pass';
+  function takePass() {
+    try {
+      const p = JSON.parse(sessionStorage.getItem(PASS_KEY) || 'null'); sessionStorage.removeItem(PASS_KEY);
+      const nav = performance.getEntriesByType('navigation')[0];
+      return !!p && !!lock && p.salt === lock.salt && Date.now() - p.t < 10000 && !(nav && nav.type !== 'navigate');
+    } catch (e) { return false; }
+  }
+  $('#to-loqme').addEventListener('click', () => {
+    if (!(lock && lock.hash) || $('#lock-ov')) return;
+    try { sessionStorage.setItem(PASS_KEY, JSON.stringify({ t: Date.now(), salt: lock.salt })); } catch (e) { /* ignore */ }
+  });
+  const passed = takePass();
   if (lock && lock.hash) {
-    lockShow();
+    if (!passed) lockShow();
     document.addEventListener('visibilitychange', () => { if (document.hidden) hiddenAt = Date.now(); else if (hiddenAt && Date.now() - hiddenAt >= (lock.auto || 0) * 60000) lockShow(); });
   }
 
