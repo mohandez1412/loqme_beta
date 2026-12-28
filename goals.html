@@ -131,7 +131,7 @@ body{background:#fff;padding:0;-webkit-print-color-adjust:exact;print-color-adju
   /* دسته‌ها: گروه ← زیرگروه؛ «تفریحات» گروه ندارد */
   const TREE = [
     { 'عقاید': ['توحید', 'معاد', 'نبوت', 'امامت'], 'احکام': ['واجب', 'حرام', 'مکروه', 'مستحب', 'مباح'], 'اخلاق': ['بندگی', 'فردی', 'اجتماعی', 'زیست‌محیطی'] },
-    { 'خانه‌دار': ['فرزندداری', 'همسرداری', 'مدیریت خانه'], 'دانشجو': ['درس خواندن', 'مهارت‌افزایی'], 'شاغل': ['کسب درآمد', 'توسعه‌ی دانش و علمی'], 'سایر': ['جویای کار', 'فعالیت فرهنگی، جهادی و داوطلبانه', 'امور مالی شخصی', 'دلخواه'] },
+    { 'خانه‌دار': ['فرزندداری', 'همسرداری', 'مدیریت خانه'], 'دانشجو': ['درس خواندن', 'مهارت‌افزایی'], 'شاغل': ['کسب درآمد', 'توسعه‌ی دانش و علمی'] },
     { '': ['سفر و طبیعت‌گردی', 'زیارت', 'بازی فکری و حرکتی (غیرکامپیوتری)', 'ورزش', 'هنری و ادبی', 'مراقبت از حیوان و گیاه', 'مطالعه‌ی کتاب تفریحی', 'گفت‌وگوی لذت‌بخش با کسی', 'صله‌ی رحم', 'وقت‌گذرانی خانوادگی'] },
   ];
   const HM = { new: 'عادت جدید', up: 'افزایش لقمه کوچک', same: 'بدون تغییر لقمه کوچک' };
@@ -166,8 +166,11 @@ body{background:#fff;padding:0;-webkit-print-color-adjust:exact;print-color-adju
       'گفت‌وگوی لذت‌بخش با کسی': who, 'صله‌ی رحم': who, 'وقت‌گذرانی خانوادگی': who,
     })[leaf] || null;
   }
+  const OWN_JOB = 'شغل دلخواه', OWN_ACT = 'فعالیت دلخواه';
+  const JOB_ACTS = ['کسب درآمد', 'توسعه‌ی دانش و علمی'];
+  const ownFields = [['det', 'حجم روزانه'], ['out', 'خروجی این ماه']];
   const cls = (it) => [it.grp, it.leaf].filter(Boolean).join(' ← ');
-  const copyExtra = (i) => ({ grp: i.grp, leaf: i.leaf, hm: i.hm, amt: i.amt, x: i.x ? Object.assign({}, i.x) : undefined });
+  const copyExtra = (i) => ({ grp: i.grp, leaf: i.leaf, jobc: i.jobc, actc: i.actc, hm: i.hm, amt: i.amt, x: i.x ? Object.assign({}, i.x) : undefined });
   const SRC = {}; /* نقطهٔ اتصال به برنامهٔ اصلی: SRC.current/alef/library = () => [{id,name,start,final,when}] */
   let S = blank();
   try { const r = JSON.parse(localStorage.getItem(KEY) || 'null'); if (r) S = Object.assign(blank(), r); } catch (e) { /* ignore */ }
@@ -450,10 +453,26 @@ body{background:#fff;padding:0;-webkit-print-color-adjust:exact;print-color-adju
     if (flat) return pick('goal-leaf', 'نوع تفریح', d.leaf, tree[''], (v) => { d.grp = ''; d.leaf = v; });
     return h('div', { class: 'stack' }, pick('goal-grp', 'دسته', d.grp, groups, (v) => { d.grp = v; d.leaf = ''; }), d.grp && tree[d.grp] ? pick('goal-leaf', 'زیردسته', d.leaf, tree[d.grp], (v) => { d.leaf = v; }) : null);
   }
+  /* کسب‌وکار: نوع شغل و نوع فعالیت؛ عنوان شغلِ دلخواه و فعالیت دلخواه را کاربر می‌نویسد */
+  function workPick(D, d) {
+    const tree = TREE[1], own = d.jobc || (!!d.grp && !tree[d.grp]);
+    const act = own && (d.actc || (!!d.leaf && JOB_ACTS.indexOf(d.leaf) < 0));
+    const redraw = () => { d.x = undefined; D.err = ''; render(); };
+    const sel = (id, label, value, opts, on) => fld2(label, h('select', { class: 'input', id, value, onchange: (e) => { on(e.target.value); redraw(); } }, h('option', { value: '' }, 'انتخاب کن...'), opts.map((o) => h('option', { value: o }, o))));
+    const text = (id, label, value, on) => fld2(label, h('input', { class: 'input', id, maxlength: '40', value, oninput: (e) => on(e.target.value) }));
+    const out = [sel('goal-grp', 'نوع شغل', own ? OWN_JOB : (d.grp || ''), [...Object.keys(tree), OWN_JOB], (v) => { d.jobc = v === OWN_JOB || undefined; d.grp = v === OWN_JOB ? '' : v; d.leaf = ''; d.actc = undefined; })];
+    if (own) {
+      out.push(text('goal-job', 'عنوان شغل', d.grp || '', (v) => { d.grp = v; d.jobc = true; }));
+      out.push(sel('goal-leaf', 'نوع فعالیت', act ? OWN_ACT : (d.leaf || ''), [...JOB_ACTS, OWN_ACT], (v) => { d.jobc = true; d.actc = v === OWN_ACT || undefined; d.leaf = v === OWN_ACT ? '' : v; }));
+      if (act) out.push(text('goal-act', 'عنوان فعالیت دلخواه', d.leaf || '', (v) => { d.leaf = v; d.actc = true; }));
+    } else if (d.grp) out.push(sel('goal-leaf', 'نوع فعالیت', d.leaf || '', tree[d.grp], (v) => { d.leaf = v; }));
+    return h('div', { class: 'stack' }, out);
+  }
+  const fieldsFor = (d) => (d.actc ? ownFields : fieldsOf(d.grp, d.leaf));
   function step2(D, d, go) {
     const keep = d.hm === 'up' || d.hm === 'same', out = [];
     if (d.k === 'habit') out.push(h('div', { class: 'pills' }, Object.keys(HM).map((k) => h('button', { class: 'tg' + (d.hm === k ? ' on' : ''), type: 'button', 'data-hm': k, onclick: () => { if (d.hm !== k) { d.hm = k; d.src = { k: k === 'new' ? 'manual' : 'current' }; d.n = ''; d.amt = ''; } D.err = ''; render(); } }, HM[k]))));
-    out.push(classPick(D, d));
+    out.push(D.cat === 1 ? workPick(D, d) : classPick(D, d));
     if (D.cat === 2) out.push(h('div', { class: 'notice warn' }, FUN_NOTE));
     if (d.leaf === 'مطالعه‌ی کتاب تفریحی') out.push(h('div', { class: 'notice warn' }, BOOK_NOTE));
     if (keep) {
@@ -465,7 +484,8 @@ body{background:#fff;padding:0;-webkit-print-color-adjust:exact;print-color-adju
       out.push(fld2(d.k === 'habit' ? 'عنوان عادت' : 'عنوان فعالیت', h('input', { class: 'input', id: 'goal-title', value: d.n, placeholder: 'مثلا: انس با قرآن', oninput: (e) => { d.n = e.target.value; } })));
     }
     out.push(h('button', { class: 'btn primary block', type: 'button', id: 'goal-next', onclick: () => {
-      const m = !D.id && d.k === 'habit' && !d.hm ? 'حالت عادت را انتخاب کن.' : !D.id && !d.leaf ? 'دسته و زیردسته را انتخاب کن.' : keep ? (!d.src.id ? 'عادت را انتخاب کن.' : '') : (d.n || '').trim().length < 3 ? 'عنوان را بنویس (حداقل ۳ حرف).' : '';
+      const noWork = D.cat === 1 && (d.jobc || d.actc) && (!String(d.grp || '').trim() || !String(d.leaf || '').trim());
+      const m = noWork ? 'عنوان شغل و نوع فعالیت را مشخص کن.' : !D.id && d.k === 'habit' && !d.hm ? 'حالت عادت را انتخاب کن.' : !D.id && !d.leaf ? (D.cat === 1 ? 'نوع شغل و نوع فعالیت را انتخاب کن.' : 'دسته و زیردسته را انتخاب کن.') : keep ? (!d.src.id ? 'عادت را انتخاب کن.' : '') : (d.n || '').trim().length < 3 ? 'عنوان را بنویس (حداقل ۳ حرف).' : '';
       if (m) { D.err = m; render(); return; } go(3); } }, 'مرحلهٔ بعد'));
     return h('div', { class: 'stack' }, out);
   }
@@ -487,7 +507,7 @@ body{background:#fff;padding:0;-webkit-print-color-adjust:exact;print-color-adju
     return h('div', { class: 'stack' }, out);
   }
   function typedStep(D, d) {
-    const F = fieldsOf(d.grp, d.leaf).slice(); d.x = d.x || {};
+    const F = fieldsFor(d).slice(); d.x = d.x || {};
     if (isStudy(d)) F.unshift(['tp', 'موضوع کتاب'], ['book', 'عنوان کتاب']);
     const list2 = F.filter((f, i) => F.findIndex((g) => g[0] === f[0] && g[1] === f[1]) === i && !(f[0] === 'book' && F.findIndex((g) => g[0] === 'book') !== i));
     const out = list2.map((f) => { const k = f[0], l = f[1], x = k === 'x';
@@ -509,7 +529,7 @@ body{background:#fff;padding:0;-webkit-print-color-adjust:exact;print-color-adju
       h('div', { class: 'stack' }, h('p', { class: 'hint' }, 'عادت: کار مستمر روزانه'), h('p', { class: 'hint' }, 'فعالیت: کار مقطعی یا پروژه‌ای')), D.id ? null : prevBlock(D, d, go), D.id ? null : sugBlock(D, d, go));
     else if (st === 2) b.push(step2(D, d, go));
     else if (d.hm === 'up' || d.hm === 'same') b.push(overNote(D), keepStep(D, d));
-    else if (d.leaf && fieldsOf(d.grp, d.leaf)) b.push(overNote(D), typedStep(D, d));
+    else if (d.leaf && fieldsFor(d)) b.push(overNote(D), typedStep(D, d));
     else b.push(overCap(D) ? h('div', { class: 'notice warn' }, 'با این هدف از سقف این ماه بیشتر می‌شود (جمع ' + fa(3 * maxArea()) + '، هر بخش حداکثر ' + fa(maxArea() + 1) + '). ذخیره می‌شود، ولی هشدار می‌گیری.') : null, isStudy(d) ? [['tp', 'موضوع کتاب', 'مثلا: سیرهٔ نبوی'], ['book', 'عنوان کتاب', 'نام کتاب را بنویس']].map(([f, l, ph]) => h('div', { class: 'field' }, h('label', {}, l), h('input', { class: 'input', value: d[f] || '', placeholder: ph, oninput: (e) => { d[f] = e.target.value; } }))) : null, h('div', { class: 'field' }, h('label', {}, 'حجم روزانه'), h('textarea', { class: 'input', value: d.det, placeholder: isStudy(d) ? 'مثلا: روزی ۵ صفحه' : d.k === 'habit' ? 'مثلا: ۲ صفحه قرائت و ترجمه در روز' : 'مثلا: صفحهٔ ۱ تا ۳۰ کتاب', oninput: (e) => { d.det = e.target.value; } }), ), h('div', { class: 'field' }, h('label', {}, 'خروجی نهایی این ماه'), h('textarea', { class: 'input', value: d.out || '', placeholder: isStudy(d) ? 'مثلا: اتمام کتاب تا صفحهٔ ۱۵۰' : 'مثلا: حفظ سورهٔ ملک', oninput: (e) => { d.out = e.target.value; } }), h('span', { class: 'hint' }, 'حداقل یکی از «حجم روزانه» یا «خروجی نهایی» را دقیق بنویس.')),
       h('button', { class: 'btn primary block', type: 'button', onclick: () => { if (isStudy(d) && (!(d.tp || '').trim() || !(d.book || '').trim())) { D.err = 'موضوع و عنوان کتاب را بنویس.'; render(); return; } if ((d.det || '').trim().length < 3 && (d.out || '').trim().length < 3) { D.err = 'حجم روزانه یا خروجی نهایی را بنویس (حداقل ۳ حرف).'; render(); return; } saveItem(D); } }, 'ذخیره'));
     const sum = h('div', { class: 'row' }, h('span', { class: 'chip', style: 'background:' + CC[D.cat] + ';color:#2b2b2b' }, A[D.cat]), d.k ? kchip(d.k) : null, d.leaf ? h('span', { class: 'chip' }, cls(d)) : null, d.hm ? h('span', { class: 'chip' }, HM[d.hm]) : null, st === 3 ? h('b', {}, d.n) : null);
