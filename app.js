@@ -2168,19 +2168,66 @@
   function goalsEditor(items) {
     const rows = items.map((it) => {
       const hu = it.hasUnit !== false;
+      const touched = { v: false };
       return {
-        it: it, hu: hu,
+        it: it, hu: hu, touched: touched, tag: goalTag(),
         s: amountInput('ge-s-' + it.id.slice(0, 8), it.small, hu), p: amountInput('ge-p-' + it.id.slice(0, 8), it.special, hu), e: it.noEmergency ? null : amountInput('ge-e-' + it.id.slice(0, 8), it.emergency, hu),
       };
     });
     return {
+      applyGoals(keep) {
+        rows.forEach((r) => {
+          const g = keep[r.it.id]; if (!r.bound) { r.bound = true; r.s.addEventListener('input', () => { r.touched.v = true; }); }
+          if (r.touched.v) return;
+          r.s.value = amountValue(g && g.hm === 'up' && g.amt ? g.amt : r.it.small); setTimeout(() => growBox(r.s), 0);
+          showTag(r.tag, g ? (g.hm === 'up' ? 'افزایش لقمه کوچک به ' + g.amt : 'بدون تغییر لقمه کوچک') : '');
+        });
+      },
       el: h('div', {}, rows.map((r) => h('div', { class: 'goal-row' },
-        h('div', { class: 'row', style: 'justify-content:space-between' }, h('h3', {}, r.it.name), r.hu && r.it.unit ? h('span', { class: 'chip' }, r.it.unit) : null),
+        h('div', { class: 'row', style: 'justify-content:space-between' }, h('h3', {}, r.it.name), r.hu && r.it.unit ? h('span', { class: 'chip' }, r.it.unit) : null), r.tag,
         h('div', { class: 'grid3' }, field('لقمه کوچک', r.s), field('لقمه ویژه', r.p), r.e ? field('لقمه اضطراری', r.e) : null)))),
       values() { return rows.map((r) => ({ habitId: r.it.id, small: r.s.value, special: r.p.value, emergency: r.e ? r.e.value : undefined })); },
     };
   }
 
+  /* هدف‌های ماهی که تاریخ شروع دوره در آن است */
+  function goalPlan(iso) {
+    const g = goalsGet(); const plan = { keep: {}, fresh: [] };
+    if (!g || !Array.isArray(g.per)) return plan;
+    const i = g.per.findIndex((p) => p && iso >= p[0] && iso <= p[1]); if (i < 0) return plan;
+    const list = ((i < 3 ? g.items : g.next) || []).filter((x) => x && x.k === 'habit' && x.col === i % 3);
+    const have = S.habits.map((x) => x.name.trim().toLowerCase());
+    list.forEach((x) => {
+      const id = x.src && x.src.id;
+      if ((x.hm === 'up' || x.hm === 'same') && id) { if (!plan.keep[id] || x.hm === 'up') plan.keep[id] = { hm: x.hm, amt: String(x.amt || '').trim() }; }
+      else if (x.hm === 'new') { const n = String(x.n || '').trim(); if (n && have.indexOf(n.toLowerCase()) < 0 && !plan.fresh.some((y) => y.n === n)) plan.fresh.push({ n: n, det: String(x.det || '') }); }
+    });
+    return plan;
+  }
+  const goalTag = () => h('div', { class: 'tiny goal-from', hidden: true });
+  function showTag(el, text) { el.hidden = !text; el.textContent = text ? 'از هدف‌نویسی: ' + text : ''; }
+  // عادت‌های تازه‌ی هدف‌نویسی؛ فقط با زدن «شروع دوره» ساخته می‌شوند
+  function freshHabitsBox() {
+    let rows = [], key = null;
+    const el = h('div', { class: 'stack', id: 'sc-fresh' });
+    return {
+      el: el,
+      set(list) {
+        const k = JSON.stringify(list); if (k === key) return; key = k;
+        rows = list.map((x, i) => {
+          const r = { x: x, on: h('input', { type: 'checkbox', id: 'sc-new-' + i }), unit: h('input', { class: 'input', id: 'sc-new-u-' + i, maxlength: '20' }), s: h('input', { class: 'input', id: 'sc-new-s-' + i, maxlength: '300', value: x.det }), p: h('input', { class: 'input', id: 'sc-new-p-' + i, maxlength: '300' }), e: h('input', { class: 'input', id: 'sc-new-e-' + i, maxlength: '300' }) };
+          const body = h('div', { class: 'stack', hidden: true }, field('واحد (اگر عددی است)', r.unit), field('لقمه کوچک', r.s), field('لقمه ویژه', r.p), field('لقمه اضطراری', r.e));
+          r.on.addEventListener('change', () => { body.hidden = !r.on.checked; });
+          r.el = h('div', { class: 'goal-row' }, h('label', { class: 'row', style: 'gap:8px;align-items:center' }, r.on, h('b', {}, x.n)), h('div', { class: 'tiny muted' }, 'از هدف‌نویسی: عادت جدید'), body);
+          return r;
+        });
+        el.replaceChildren(...(rows.length ? [h('div', { class: 'lbl small muted' }, 'عادت‌های تازه از هدف‌نویسی (تیک بزن تا اضافه شوند)'), ...rows.map((r) => r.el)] : []));
+      },
+      picked() {
+        return rows.filter((r) => r.on.checked).map((r) => { const u = r.unit.value.trim(); return { name: r.x.n, hasUnit: !!u, unit: u, small: r.s.value, special: r.p.value, emergency: r.e.value }; });
+      },
+    };
+  }
   const CHOICE_LABEL = { STABLE: 'تثبیت لقمه', UP: 'افزایش لقمه کوچک', DOWN: 'کاهش لقمه کوچک', ENTER: 'ورود به ملکه‌سازی', MADE: 'ملکه شده' };
   // هر عادت: وضعیت فعلی، انتخاب، و (فقط برای افزایش/کاهش) مقدارهای تازه
   function startChoicesEditor(habits) {
@@ -2209,11 +2256,27 @@
       const note = h('div', { class: 'tiny muted' });
       const blocked = C.blockReasons(S, hb.id);
       const sync = () => { const k = sel.value; amounts.hidden = !(k === 'UP' || k === 'DOWN'); note.textContent = blocked.length ? 'افزایش و ورود به وضعیت بعدی بسته است: ' + blocked.join('، ') + '.' : ''; };
-      sel.addEventListener('change', sync); sync();
-      return { hb: hb, sel: sel, s: s, p: p, e: e, ms: hasM ? ms : null, el: h('div', { class: 'goal-row', 'data-start-row': hb.id }, h('div', { class: 'row', style: 'justify-content:space-between' }, h('h3', {}, hb.name), levelChip(C.habitLevel(S, hb))), h('div', { class: 'tiny muted' }, stageLine(hb)), field('برای این دوره', sel), amounts, note) };
+      const tag = goalTag(); const touched = { v: false };
+      sel.addEventListener('change', () => { touched.v = true; sync(); });
+      s.addEventListener('input', () => { touched.v = true; });
+      sync();
+      const apply = (g) => {
+        if (touched.v) return;
+        sel.value = 'STABLE'; s.value = amountValue(hb.small); let text = '';
+        if (g && g.hm === 'same') text = 'بدون تغییر لقمه کوچک';
+        else if (g && g.hm === 'up') {
+          const n = C.parseNum(g.amt); const lower = hu && !hasM && typeof hb.small === 'number' && !(n !== null && n > hb.small);
+          if (!opts.UP || !opts.UP.ok) text = 'افزایش لقمه کوچک؛ فعلاً بسته است، «تثبیت» انتخاب شد.';
+          else if (!hasM && (!g.amt || lower)) text = 'افزایش لقمه کوچک؛ مقدار هدف از لقمه‌ی فعلی بیشتر نیست، «تثبیت» انتخاب شد.';
+          else { sel.value = 'UP'; if (!hasM) s.value = g.amt; text = 'افزایش لقمه کوچک' + (hasM ? '؛ ریزلقمه‌ها را تغییر بده.' : ' به ' + g.amt); }
+        }
+        showTag(tag, text); sync(); setTimeout(() => growBox(s), 0);
+      };
+      return { apply: apply, hb: hb, sel: sel, s: s, p: p, e: e, ms: hasM ? ms : null, el: h('div', { class: 'goal-row', 'data-start-row': hb.id }, h('div', { class: 'row', style: 'justify-content:space-between' }, h('h3', {}, hb.name), levelChip(C.habitLevel(S, hb))), h('div', { class: 'tiny muted' }, stageLine(hb)), tag, field('برای این دوره', sel), amounts, note) };
     });
     return {
       el: h('div', {}, rows.map((r) => r.el)),
+      applyGoals(keep) { rows.forEach((r) => r.apply(keep[r.hb.id])); },
       values() {
         const choices = {}; const goals = [];
         rows.forEach((r) => { choices[r.hb.id] = r.sel.value; if (r.sel.value === 'UP' || r.sel.value === 'DOWN') goals.push(r.ms ? { habitId: r.hb.id, micros: r.ms.map((m) => ({ id: m.id, name: m.name, amount: m.amount })), special: r.p.value, emergency: r.e ? r.e.value : undefined } : { habitId: r.hb.id, small: r.s.value, special: r.p.value, emergency: r.e ? r.e.value : undefined }); });
@@ -2223,9 +2286,9 @@
   }
 
   function openStartCycleSheet() {
-    if (!C.activeHabits(S).length) { toast('ابتدا یک عادت فعال اضافه کن.'); goTab('habits'); return; }
     const today = C.todayISO();
     const free = C.firstFreeDate(S);
+    if (!C.activeHabits(S).length && !goalPlan(free && free > today ? free : today).fresh.length) { toast('ابتدا یک عادت فعال اضافه کن.'); goTab('habits'); return; }
     openSheet('شروع دوره جدید', (api) => {
       const num = h('input', { class: 'input', id: 'sc-num', inputmode: 'numeric', value: fa(C.nextCycleNumber(S)) });
       const days = h('input', { class: 'input', id: 'sc-days', inputmode: 'numeric', value: fa(S.settings.baseDays) });
@@ -2233,13 +2296,20 @@
       const hasPrev = !!C.previousCycle(S);
       const goals = hasPrev ? startChoicesEditor(C.activeHabits(S)) : goalsEditor(C.activeHabits(S).map((hb) => ({ id: hb.id, name: hb.name, hasUnit: hb.hasUnit !== false, unit: hb.unit, small: hb.small, special: hb.special, emergency: hb.emergency, noEmergency: hb.noEmergency === true })));
       const err = errBox();
+      const fresh = freshHabitsBox();
+      const applyPlan = () => { let d; try { d = picker.get(); } catch (e) { return; } const p = goalPlan(d); goals.applyGoals(p.keep); fresh.set(p.fresh); };
+      picker.onChange(applyPlan); applyPlan();
       const go = h('button', {
         class: 'btn primary', type: 'button',
         onclick: () => {
           try {
             const vals = goals.values();
-            C.startCycle(S, hasPrev ? { startDate: picker.get(), baseDays: days.value, number: num.value, choices: vals.choices, goals: vals.goals } : { startDate: picker.get(), baseDays: days.value, number: num.value, goals: vals });
-            ui.date = null; ui.dashCycle = null;
+            // عادت‌های تازه روی یک رونوشت ساخته می‌شوند تا اگر شروع دوره خطا داد چیزی نیمه‌کاره نماند
+            const add = fresh.picked();
+            const target = add.length ? C.normalizeState(JSON.parse(JSON.stringify(S))) : S;
+            add.forEach((x) => C.addHabit(target, x, C.todayISO()));
+            C.startCycle(target, hasPrev ? { startDate: picker.get(), baseDays: days.value, number: num.value, choices: vals.choices, goals: vals.goals } : { startDate: picker.get(), baseDays: days.value, number: num.value, goals: vals });
+            S = target; ui.date = null; ui.dashCycle = null;
             commit(); api.close(); goTab('today'); toast('دوره شروع شد');
           } catch (e) { showErr(err, e.message); }
         },
@@ -2249,7 +2319,7 @@
         h('div', { class: 'lbl small muted' }, 'تاریخ شروع (هر تاریخی)'),
         picker.el,
         h('div', { class: 'section-title' }, hasPrev ? 'وضعیت هر عادت در این دوره' : 'اهداف دوره (مقدار لقمه‌ها)'),
-        goals.el, err,
+        fresh.el, goals.el, err,
         h('div', { class: 'actions' }, go, h('button', { class: 'btn', type: 'button', onclick: api.close }, 'انصراف')));
     });
   }
