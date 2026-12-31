@@ -506,7 +506,9 @@ body{background:#fff;padding:0;-webkit-print-color-adjust:exact;print-color-adju
     if (d.hm === 'up') {
       out.push(fld2('مقدار تازه‌ی لقمه کوچک' + (unit ? ' (' + unit + ')' : ''), h('input', { class: 'input', id: 'goal-amt', inputmode: hb && hb.hasUnit ? 'decimal' : 'text', value: d.amt || '', oninput: (e) => { d.amt = e.target.value; } })));
       if (hb && hb.micros) out.push(h('p', { class: 'hint' }, 'این عادت ریزلقمه دارد؛ خود ریزلقمه‌ها را موقع شروع دوره در برنامه تغییر بده.'));
-    } else out.push(h('p', { class: 'hint' }, 'لقمه بدون تغییر می‌ماند؛ فقط ذخیره کن.'));
+    } else out.push(h('p', { class: 'hint' }, 'لقمه بدون تغییر می‌ماند.'));
+    const book = isStudy(d) || d.leaf === 'مطالعه‌ی کتاب تفریحی';
+    (book ? [['tp', 'موضوع کتاب'], ['book', 'عنوان کتاب']] : []).concat([['det', 'حجم روزانه'], ['out', 'خروجی این ماه']]).forEach(([k, l]) => out.push(fld2(l + ' (اختیاری)', h('input', { class: 'input', 'data-f': k, value: d[k] || '', oninput: (e) => { d[k] = e.target.value; } }))));
     out.push(saveBtn(() => {
       if (!d.src.id) return 'عادت را انتخاب کن.';
       if (!D.id && !d.leaf) return 'دسته و زیردسته را انتخاب کن.';
