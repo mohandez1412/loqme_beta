@@ -102,6 +102,7 @@ body{background:#fff;padding:0;-webkit-print-color-adjust:exact;print-color-adju
 .frame .ac.f{min-height:0;padding:2px 4px;font-size:10px;line-height:1.3;border-radius:8px}.ac .det{font-size:9px}.kl{font-size:9px}.kl .kic{width:11px;height:11px}.kl .kic svg{width:8px;height:8px}
 .frame .fspare{padding-top:2px}.frame .fspare:has(.sp-add){display:none}.frame .fspare .hint{display:none}.chip.sp .spb{min-height:0;padding:0 6px;font-size:10px}}
 .po{display:none}
+.mbody{display:flex;flex-direction:column;gap:10px}.mbody.shut{display:none}@media print{.mbody.shut{display:flex}}
 @media print{body>div#app{display:block!important}#topbar .back,#lock-ov{display:none!important}}
 .back{text-decoration:none;margin-inline-start:auto}
 @media print{.po{display:block!important;font-weight:700;margin-bottom:6px}}
@@ -570,8 +571,7 @@ body{background:#fff;padding:0;-webkit-print-color-adjust:exact;print-color-adju
         h('button', { class: 'fh', type: 'button', 'aria-expanded': ui.fold[a] ? 'false' : 'true', onclick: () => { ui.fold[a] = !ui.fold[a]; render(); } }, h('span', { class: 'chip', style: 'background:' + CC[a] + ';color:#2b2b2b;font-size:14px;font-weight:700' }, name), h('span', { class: 'chip' }, 'هر ماه ' + fa(cap - 1) + ' تا ' + fa(cap + 1) + ' هدف'), h('span', { class: 'arr' }, ui.fold[a] ? '▸' : '▾')),
         h('div', { class: 'fsum' }, [0, 1, 2].map((m) => mname(m) + ': ' + fa(list().filter((it) => it.cat === a && it.col === m).length)).join(' · ')),
         h('div', { class: 'fgrid' }, [0, 1, 2].map((m) => h('div', { class: 'fcol' }, h('div', { class: 'mh sm', style: 'background:' + MC[m] }, h('b', {}, mname(m)), sub(m) ? h('span', {}, sub(m)) : null, h('span', {}, fa(inMonth(m, a)) + ' هدف' + (inMonth(m, a) > cap + 1 ? ' (زیاد)' : inMonth(m) && inMonth(m, a) < cap - 1 ? ' (کم)' : '')), occCols()[m].some((x) => x.o.warn) ? h('span', {}, '⚠ مناسبت') : null),
-          h('div', { class: 'cell-stack' }, list().filter((it) => it.cat === a && it.col === m).map((it) => h('button', { class: 'ac f', style: 'background:' + CC[a], type: 'button', onclick: () => openItem(a, m, it.id) }, h('b', {}, it.n), h('span', { class: 'det' }, detOf(it)), h('div', { class: 'kl' }, ico(it.k), KN[it.k]))),
-            h('button', { class: 'ac add', type: 'button', 'aria-label': 'افزودن', onclick: () => openItem(a, m) }, '＋'))))), dr() ? null : spareBlock(a));
+          h('div', { class: 'cell-stack' }, cellItems(a, m))))), dr() ? null : spareBlock(a));
     });
     [0, 1, 2].forEach((m) => { const t = inMonth(m); if (!t) return;
       if (t > 3 * cap) warns.push(mname(m) + ': ' + fa(t) + ' هدف داری؛ سقف هر ماه ' + fa(3 * cap) + ' هدف است.');
@@ -580,7 +580,7 @@ body{background:#fff;padding:0;-webkit-print-color-adjust:exact;print-color-adju
     if (list().length && mx - mn >= 3) warns.push('بین ماه‌ها توازن نیست (بیشترین ' + fa(mx) + '، کمترین ' + fa(mn) + ' مورد)؛ بخشی از کارها را به ماه سبک‌تر ببر.');
     return h('div', { class: 'stack' }, h('div', { class: 'po' }, (dr() ? 'پیش‌نویس دورهٔ بعد: ' : 'برنامهٔ سه‌ماهه: ') + fullRange()), draftBar(), h('p', { class: 'hint nop' }, fullRange() + ' · تنظیم تقویم از دکمهٔ چرخ‌دنده'), !dr() && todayUTC() >= periods()[2][0] + 14 * DAY ? h('div', { class: 'notice warn nop' }, 'از نیمهٔ ماه سوم گذشته؛ اهداف دورهٔ بعد را آماده کن.') : null, occCard(), warnBar(), h('div', { class: 'notice' }, 'روی هر خانه بزن: عادت یا فعالیت، عنوان و حجم و خروجی مشخص همان ماه. بر اساس ۸۰٪ توانت بنویس.'),
       h('div', { class: 'row nop', style: 'column-gap:32px' }, h('div', { class: 'row' }, kchip('habit'), h('span', { class: 'hint' }, 'مستمر و روزانه')), h('div', { class: 'row' }, kchip('activity'), h('span', { class: 'hint' }, 'مقطعی یا پروژه‌ای'))),
-      frames, warns.map((x) => h('div', { class: 'notice warn' }, x)),
+      viewPick(), viewMode() === 'month' ? monthCards() : frames, warns.map((x) => h('div', { class: 'notice warn' }, x)),
       h('button', { class: 'btn primary block nop', type: 'button', onclick: () => { if (typeof window.print !== 'function') { toast('چاپ در این محیط پشتیبانی نمی‌شود؛ فایل را در مرورگر باز کن'); return; } window.print(); } }, 'چاپ / ذخیرهٔ PDF'),
       h('p', { class: 'hint nop' }, 'در پنجرهٔ چاپ، «ذخیره به‌صورت PDF» را انتخاب کن. اگر پنجره باز نشد، فایل را در مرورگر باز کن.'), dataCard());
   }
@@ -645,19 +645,16 @@ body{background:#fff;padding:0;-webkit-print-color-adjust:exact;print-color-adju
       h('div', { class: 'card stack' }, h('h2', {}, 'دورهٔ بعد'), h('p', { class: 'small' }, 'سقف دورهٔ بعد: ' + fa(3 * nextMax) + ' هدف در هر ماه (هر بخش ' + fa(nextMax - 1) + ' تا ' + fa(nextMax + 1) + '). ' + (carry.length ? 'این موارد با همان جزئیات به ماه اول دورهٔ بعد می‌روند: ' + carry.map((it) => it.n).join('، ') + '.' : 'چیزی منتقل نمی‌شود.')),
         h('button', { class: 'btn primary block', type: 'button', disabled: ready ? null : '', onclick: () => {
           if (!ui.confirmEnd) { ui.confirmEnd = true; render(); return; }
-          S.hist.push({ range: fullRange(), items: S.items, calc: S.calc, p, ok: p >= 80, areas: A.map((n, a) => pctOf(L.filter((it) => it.cat === a))), causes: stat, notes: S.notes, carry: carry.map((it) => it.n) });
-          advanceStart(); S.items = carry.map((it) => ({ ...copyExtra(it), id: uid(), cat: it.cat, col: 0, k: it.k, n: it.n, src: it.src, det: it.det, out: it.out, tp: it.tp, book: it.book })); const nx = S.next || []; S.items = S.items.filter((c) => !nx.some((i) => i.col === 0 && keyOf(i) === keyOf(c))).concat(nx); S.next = []; ui.draft = false; S.calc = {}; S.notes = blankNotes(); ui.confirmEnd = false; ui.cm = 0; save(); render(); toast('دوره ثبت شد'); } },
+          const c0 = cx(), at = { mode: c0.mode, sy: c0.sy, sm: c0.sm, ly: c0.ly, lm: c0.lm }; S.hist.push({ at, title: atTitle(at), range: fullRange(), items: S.items, calc: S.calc, p, ok: p >= 80, areas: A.map((n, a) => pctOf(L.filter((it) => it.cat === a))), causes: stat, notes: S.notes, carry: carry.map((it) => it.n) });
+          advanceStart(); S.items = carry.map((it) => ({ ...copyExtra(it), id: uid(), cat: it.cat, col: 0, k: it.k, n: it.n, src: it.src, det: it.det, out: it.out, tp: it.tp, book: it.book })); const nx = S.next || []; S.items = S.items.filter((c) => !nx.some((i) => i.col === 0 && keyOf(i) === keyOf(c))).concat(nx); S.next = []; ui.draft = false; S.calc = S.nextCalc || {}; S.notes = S.nextNotes || blankNotes(); delete S.nextCalc; delete S.nextNotes; ui.confirmEnd = false; ui.cm = 0; save(); render(); toast('دوره ثبت شد'); } },
           ui.confirmEnd ? 'مطمئنم؛ دوره را ببند' : 'پایان دوره'), ready ? null : h('p', { class: 'hint' }, 'برای بستن دوره، همهٔ ماه‌ها باید ارزیابی شوند.'))];
   }
   function histCard() {
     if (!S.hist.length) return null;
-    return h('div', { class: 'card stack' }, h('h2', {}, 'دوره‌های قبل'), S.hist.map((x, i) => h('details', {}, h('summary', {}, 'دورهٔ ' + fa(i + 1) + (x.range ? ' · ' + x.range : '') + ' · ' + fa(x.p) + '٪'),
-      (x.items || []).map((it) => { const c = (x.calc || {})[it.id]; let m = 0; if (c && c.r) { const keep = S.calc; S.calc = x.calc; m = status(it); S.calc = keep; }
-        return h('p', { class: 'small' }, MARK[m] + ' ' + it.n + ' (ماه ' + fa(it.col + 1) + '): ' + detOf(it) + (c && c.note ? ' — ' + c.note : '')); }),
-      x.items ? null : h('p', { class: 'hint' }, 'جزئیات این دوره ذخیره نشده است.'),
-      x.notes && x.notes.strong ? h('p', { class: 'small' }, 'قوت: ' + x.notes.strong) : null, x.notes && x.notes.weak ? h('p', { class: 'small' }, 'ضعف: ' + x.notes.weak) : null)));
+    return h('div', { class: 'card stack' }, h('h2', {}, 'دوره‌های قبل'), S.hist.map((x, i) => h('button', { class: 'btn block past', type: 'button', onclick: () => { ui.past = i; ui.confirmOpen = false; render(); window.scrollTo(0, 0); } }, hTitle(x) + ' · ' + fa(x.p || 0) + '٪')).reverse());
   }
   function screenCalc() {
+    if (ui.past != null && S.hist[ui.past]) return pastView(ui.past);
     const N = NM(); if (!S.items.length) return h('div', { class: 'stack' }, h('div', { class: 'card' }, h('p', { class: 'muted' }, 'ابتدا در بخش «اهداف» جدول را پر کن.')), histCard());
     if (ui.cm > N) ui.cm = 0;
     return h('div', { class: 'stack' }, h('div', { class: 'pills' }, Array.from({ length: N }, (_, i) => mname(i)).concat('جمع‌بندی').map((t, i) => h('button', { class: 'tg' + (ui.cm === i ? ' on' : ''), type: 'button', onclick: () => { ui.cm = i; ui.confirmEnd = false; render(); } }, t))),
@@ -695,13 +692,77 @@ body{background:#fff;padding:0;-webkit-print-color-adjust:exact;print-color-adju
     return h('div', { class: 'stack' }, h('p', { class: 'muted small' }, 'پیشنهاد مناسبت‌ها برای این ماه:'),
       out.map((o) => h('button', { class: 'btn block', type: 'button', onclick: () => openSuggest(o, D.col) }, ico(o.sk || 'habit'), o.sn + (o.tp ? ' (' + o.tp + ')' : '') + ' · ' + o.title)));
   }
+  /* انتخاب نمایش: کلید جدا، ساختار اهداف دست نمی‌خورد */
+  const VIEW_KEY = 'loqme:goals-view';
+  const viewMode = () => { if (!ui.view) { try { ui.view = localStorage.getItem(VIEW_KEY) === 'month' ? 'month' : 'cat'; } catch (e) { ui.view = 'cat'; } } return ui.view; };
+  const curMonth = () => { const t = todayUTC(), i = periods().findIndex((p) => t >= p[0] && t <= p[1]); return i < 0 ? 0 : i; };
+  const viewPick = () => h('div', { class: 'pills nop' }, [['cat', 'بر اساس دسته‌بندی'], ['month', 'بر اساس ماه']].map((v) => h('button', { class: 'tg' + (viewMode() === v[0] ? ' on' : ''), type: 'button', 'data-view': v[0], onclick: () => { ui.view = v[0]; try { localStorage.setItem(VIEW_KEY, v[0]); } catch (e) { /* ignore */ } render(); } }, v[1])));
+  const cellItems = (a, m) => [list().filter((it) => it.cat === a && it.col === m).map((it) => h('button', { class: 'ac f', style: 'background:' + CC[a], type: 'button', onclick: () => openItem(a, m, it.id) }, h('b', {}, it.n), h('span', { class: 'det' }, detOf(it)), h('div', { class: 'kl' }, ico(it.k), KN[it.k]))),
+    h('button', { class: 'ac add', type: 'button', 'aria-label': 'افزودن', onclick: () => openItem(a, m) }, '＋')];
+  function monthCards() {
+    ui.mf = ui.mf || {}; const cur = curMonth(), cap = maxArea();
+    const cards = [0, 1, 2].map((m) => { const open = ui.mf[m] == null ? m === cur : ui.mf[m], t = inMonth(m);
+      return h('div', { class: 'frame mcard', style: 'border-color:' + MC[m] },
+        h('button', { class: 'fh', type: 'button', 'aria-expanded': open ? 'true' : 'false', onclick: () => { ui.mf[m] = !open; render(); } }, h('b', {}, mname(m)), sub(m) ? h('span', { class: 'small muted' }, sub(m)) : null, h('span', { class: 'chip' }, fa(t) + ' هدف'), occCols()[m].some((x) => x.o.warn) ? h('span', { class: 'chip' }, '⚠ مناسبت') : null, h('span', { class: 'arr' }, open ? '▾' : '▸')),
+        h('div', { class: 'mbody' + (open ? '' : ' shut') }, A.map((name, a) => { const n = inMonth(m, a);
+          return h('div', { class: 'stack mcat' }, h('div', { class: 'row' }, h('span', { class: 'chip', style: 'background:' + CC[a] + ';color:#2b2b2b;font-weight:700' }, name), h('span', { class: 'small muted' }, fa(n) + ' هدف' + (n > cap + 1 ? ' (زیاد)' : t && n < cap - 1 ? ' (کم)' : ''))), h('div', { class: 'cell-stack' }, cellItems(a, m))); })));
+    });
+    return [cards, dr() ? null : h('div', { class: 'card stack nop' }, h('b', {}, 'کارهای زاپاس'), A.map((name, a) => h('div', { class: 'stack' }, h('span', { class: 'small muted' }, name), spareBlock(a))))];
+  }
+  /* ---------- دوره‌های قبل ---------- */
+  function hTitle(x) {
+    if (x.title) return x.title;
+    const w = String(x.range || '').split(' تا ')[0].trim().split(' '); return w.slice(1).join(' ') || 'دوره';
+  }
+  const atTitle = (at) => (at.mode === 'lunar' ? LM[at.lm - 1] + ' ' + faY(at.ly) : PM[at.sm - 1] + ' ' + faY(at.sy));
+  function hMonths(x) {
+    const L = x.at && x.at.mode === 'lunar' ? LM : PM, name = hTitle(x).replace(/\s*[0-9۰-۹]+$/, ''), i = L.indexOf(name);
+    return [0, 1, 2].map((m) => (i < 0 ? 'ماه ' + fa(m + 1) : L[(i + m) % 12]));
+  }
+  function withCalc(x, fn) { const keep = S.calc; S.calc = x.calc || {}; try { return fn(); } finally { S.calc = keep; } }
+  function pastView(i) {
+    const x = S.hist[i], months = hMonths(x);
+    const mark = (it) => { const c = (x.calc || {})[it.id]; return c && c.r ? withCalc(x, () => MARK[status(it)] || '') : ''; };
+    return h('div', { class: 'stack', id: 'past-view' },
+      h('button', { class: 'btn sm nop', type: 'button', id: 'past-back', onclick: () => { ui.past = null; ui.confirmOpen = false; render(); } }, '→ بازگشت'),
+      h('div', { class: 'card stack' }, h('h2', {}, hTitle(x)), x.range ? h('p', { class: 'small muted' }, x.range) : null, h('p', {}, 'تحقق دوره: ' + fa(x.p || 0) + '٪')),
+      x.items ? A.map((name, a) => h('div', { class: 'frame', style: 'border-color:' + CB[a] },
+        h('div', { class: 'fh' }, h('span', { class: 'chip', style: 'background:' + CC[a] + ';color:#2b2b2b;font-weight:700' }, name)),
+        h('div', { class: 'fgrid' }, [0, 1, 2].map((m) => h('div', { class: 'fcol' }, h('div', { class: 'mh sm', style: 'background:' + MC[m] }, h('b', {}, months[m])),
+          h('div', { class: 'cell-stack' }, x.items.filter((it) => it.cat === a && it.col === m).map((it) => { const c = (x.calc || {})[it.id];
+            return h('div', { class: 'ac f', style: 'background:' + CC[a] }, h('b', {}, (mark(it) ? mark(it) + ' ' : '') + it.n), h('span', { class: 'det' }, detOf(it) + (c && c.note ? ' — ' + c.note : '')), h('div', { class: 'kl' }, ico(it.k), KN[it.k])); })))))))
+        : h('p', { class: 'hint' }, 'جزئیات این دوره ذخیره نشده است.'),
+      x.notes && x.notes.strong ? h('div', { class: 'card' }, h('p', { class: 'small' }, 'قوت: ' + x.notes.strong)) : null,
+      x.notes && x.notes.weak ? h('div', { class: 'card' }, h('p', { class: 'small' }, 'ضعف: ' + x.notes.weak)) : null,
+      h('button', { class: 'btn primary block nop', type: 'button', onclick: () => { if (typeof window.print !== 'function') { toast('چاپ در این محیط پشتیبانی نمی‌شود؛ فایل را در مرورگر باز کن'); return; } window.print(); } }, 'چاپ / ذخیرهٔ PDF'),
+      i === S.hist.length - 1 && x.items ? h('button', { class: 'btn block nop', type: 'button', id: 'reopen', onclick: () => { if (!ui.confirmOpen) { ui.confirmOpen = true; render(); return; } reopenLast(); } }, ui.confirmOpen ? 'مطمئنم؛ دوره را باز کن' : 'بازگشایی این دوره') : null,
+      ui.confirmOpen ? h('p', { class: 'hint nop' }, 'این دوره دوباره دوره‌ی جاری می‌شود. چیزهایی که بعد از بستن نوشته‌ای به پیش‌نویس دوره‌ی بعد می‌روند.') : null);
+  }
+  /* بازگشایی آخرین دوره: چیزی از نوشته‌های کاربر دور ریخته نمی‌شود */
+  function reopenLast() {
+    const x = S.hist[S.hist.length - 1]; if (!x || !x.items) return;
+    const sig = (it) => JSON.stringify([it.cat, it.k, (it.n || '').trim(), it.det || '', it.out || '', it.tp || '', it.book || '', it.hm || '', it.amt || '', it.x || null]);
+    const carried = new Set(x.items.map(sig)), names = x.carry || [];
+    // کپی‌های دست‌نخورده‌ی منتقل‌شده حذف می‌شوند، چون اصلشان برمی‌گردد
+    const later = (S.items || []).filter((it) => !(it.col === 0 && names.indexOf(it.n) >= 0 && carried.has(sig(it)) && !((S.calc || {})[it.id] || {}).r));
+    const draft = S.next || [];
+    S.next = later.concat(draft.filter((d) => !later.some((c) => c.col === d.col && c.cat === d.cat && keyOf(c) === keyOf(d))));
+    S.nextCalc = Object.assign({}, S.nextCalc, S.calc);
+    const nt = S.notes || blankNotes(); if (nt.strong || nt.weak || (nt.sCh || []).length) S.nextNotes = nt;
+    const c = cx();
+    if (x.at) Object.assign(c, { sy: x.at.sy, sm: x.at.sm, ly: x.at.ly, lm: x.at.lm });
+    else { const L = c.mode === 'lunar', n = addM(L ? c.ly : c.sy, L ? c.lm : c.sm, -3); if (L) { c.ly = n[0]; c.lm = n[1]; } else { c.sy = n[0]; c.sm = n[1]; } }
+    S.items = x.items; S.calc = x.calc || {}; S.notes = x.notes || blankNotes(); S.hist.pop();
+    ui.past = null; ui.confirmOpen = false; ui.cm = 0; ui.draft = false; save(); render(); toast('دوره دوباره باز شد');
+  }
   function occCard() {
     const cols = occCols(), total = cols.reduce((a, c) => a + c.length, 0); if (!total) return null;
     return h('div', { class: 'card stack nop' }, h('button', { class: 'fh', type: 'button', onclick: () => { ui.oc = !ui.oc; render(); } }, h('b', {}, 'مناسبت‌های دوره'), h('span', { class: 'chip' }, fa(total)), h('span', { class: 'arr' }, ui.oc ? '▾' : '▸')),
-      ui.oc ? cols.map((c, i) => (c.length ? h('div', { class: 'stack' }, h('b', {}, mname(i)), c.map((x) => h('div', { class: 'sub-card' },
+      ui.oc ? cols.map((c, i) => { if (!c.length) return null; ui.of = ui.of || {}; const open = ui.of[i] == null ? i === curMonth() : ui.of[i], w = c.filter((x) => x.o.warn).length;
+        return h('div', { class: 'stack' }, h('button', { class: 'fh occ-m', type: 'button', 'aria-expanded': open ? 'true' : 'false', onclick: () => { ui.of[i] = !open; render(); } }, h('b', {}, mname(i)), h('span', { class: 'chip' }, fa(c.length)), w ? h('span', { class: 'chip s2' }, fa(w) + ' هشدار') : null, h('span', { class: 'arr' }, open ? '▾' : '▸')), open ? c.map((x) => h('div', { class: 'sub-card' },
         h('div', { class: 'row' }, h('b', { class: 'grow' }, x.o.title), x.o.warn ? h('span', { class: 'chip s2' }, 'هشدار') : null),
         h('p', { class: 'small muted' }, occLabel(x.o) + solarOf(x)), x.o.text ? h('p', { class: 'small', style: 'white-space:pre-line' }, x.o.text) : null,
-        h('div', { class: 'row' }, sugs(x.o).map((g) => h('button', { class: 'btn sm', type: 'button', onclick: () => openSuggest(g, i) }, '＋ ' + g.sn + (g.tp ? ': ' + g.tp : ''))))))) : null)) : null);
+        h('div', { class: 'row' }, sugs(x.o).map((g) => h('button', { class: 'btn sm', type: 'button', onclick: () => openSuggest(g, i) }, '＋ ' + g.sn + (g.tp ? ': ' + g.tp : '')))))) : null); }) : null);
   }
   function openOcc(i) { ui.od = { i, err: '', o: i == null ? { cal: 'lunar', m: lparts(todayUTC()).m, d: null, to: null, title: '', text: '', warn: false, cat: null, sk: 'habit', sn: '' } : JSON.parse(JSON.stringify(S.occ[i])) }; const o = ui.od.o; o.list = sugs(o).map((g) => ({ cat: g.cat, sk: g.sk || 'habit', sn: g.sn, tp: g.tp })); render(); }
   function occDlg() {
