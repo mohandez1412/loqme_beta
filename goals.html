@@ -12,6 +12,13 @@
 /* همان توکن‌های رنگ برنامهٔ اصلی (تم آبی پیش‌فرض) تا ادغام بعدی بدون تغییر ظاهر انجام شود */
 :root{--bg:#F3F5FA;--surface:#FFFFFF;--surface-2:#EBEEF6;--fg:#151A2D;--muted:#566078;--line:#DCE1EC;--accent:#0F2E6E;--accent-fg:#FFFFFF;--accent-soft:#E3E8FB;--danger:#B3282B;--danger-soft:#FBE3E3;--s-small:#11764A;--s-small-bg:#DDF3E7;--s-special:#876000;--s-special-bg:#FAEEC6;--s-emerg:#A5440B;--s-emerg-bg:#FCE4D2;--s-failed:#AE282B;--s-failed-bg:#FADCDC;--shadow:0 1px 2px rgba(21,26,45,.06),0 8px 24px rgba(21,26,45,.06);--font:'Vazirmatn','Vazir',Tahoma,'DejaVu Sans',system-ui,sans-serif}
 @media (prefers-color-scheme:dark){:root{--bg:#0E1120;--surface:#171B2F;--surface-2:#1F243C;--fg:#ECEFF9;--muted:#9BA4BF;--line:#2B3150;--accent:#8EA3FF;--accent-fg:#0E1120;--accent-soft:#242B54;--danger:#FF7B7F;--danger-soft:#3F1D22;--s-small:#4FD992;--s-small-bg:#153627;--s-special:#F2C95A;--s-special-bg:#3A3213;--s-emerg:#FF9D5E;--s-emerg-bg:#402716;--s-failed:#FF8084;--s-failed-bg:#412024;--shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.3);color-scheme:dark}}
+.ac.f{position:relative}.ac.f .det.full{display:none}.ac.f .det.short{-webkit-line-clamp:2}
+.ac.f .gst{position:absolute;top:-4px;inset-inline-start:-3px;width:17px;height:17px;border-radius:50%;background:var(--surface);color:var(--fg);border:1px solid var(--line);font-size:10px;line-height:15px;font-weight:700}
+.ac.f .gst0{color:var(--muted)}
+.fcol.past .ac.f,.mbody.past .ac.f{opacity:.62}
+.fcol.now>.mh{box-shadow:0 0 0 3px var(--accent)}
+.now-tag{font-size:10px;font-weight:700}
+@media print{.ac.f .det.short,.ac.f .gst,.now-tag{display:none}.ac.f .det.full{display:block}.fcol.past .ac.f,.mbody.past .ac.f{opacity:1}.fcol.now>.mh{box-shadow:none}}
 </style>
 <link rel="stylesheet" href="style.css">
 <style>
@@ -582,7 +589,7 @@ body{background:#fff;padding:0;-webkit-print-color-adjust:exact;print-color-adju
       return h('div', { class: 'frame' + (ui.fold[a] ? ' folded' : ''), style: 'border-color:' + CB[a] },
         h('button', { class: 'fh', type: 'button', 'aria-expanded': ui.fold[a] ? 'false' : 'true', onclick: () => { ui.fold[a] = !ui.fold[a]; render(); } }, h('span', { class: 'chip', style: 'background:' + CC[a] + ';color:#2b2b2b;font-size:14px;font-weight:700' }, name), h('span', { class: 'chip' }, fa(titles(list().filter((it) => it.cat === a))) + ' عنوان · مجاز ' + fa(cap - 1) + ' تا ' + fa(cap + 1)), h('span', { class: 'arr' }, ui.fold[a] ? '▸' : '▾')),
         h('div', { class: 'fsum' }, [0, 1, 2].map((m) => mname(m) + ': ' + fa(list().filter((it) => it.cat === a && it.col === m).length)).join(' · ')),
-        table([0, 1, 2].map((m) => itemsOf(a, m)), [0, 1, 2].map((m) => h('div', { class: 'mh sm', style: 'background:' + MC[m] }, h('b', {}, mname(m)), sub(m) ? h('span', {}, sub(m)) : null, h('span', {}, fa(inMonth(m, a)) + ' هدف'), occCols()[m].some((x) => x.o.warn) ? h('span', {}, '⚠ مناسبت') : null)), cellCard, (m) => addBtn(a, m)), dr() ? null : spareBlock(a));
+        table([0, 1, 2].map((m) => itemsOf(a, m)), [0, 1, 2].map((m) => h('div', { class: 'mh sm', style: 'background:' + MC[m] }, h('b', {}, mname(m)), nowTag(m), sub(m) ? h('span', {}, sub(m)) : null, h('span', {}, fa(inMonth(m, a)) + ' هدف'), occCols()[m].some((x) => x.o.warn) ? h('span', {}, '⚠ مناسبت') : null)), cellCard, (m) => addBtn(a, m), false, monthState), dr() ? null : spareBlock(a));
     });
     const total = titles(list());
     if (list().length) {
@@ -594,6 +601,7 @@ body{background:#fff;padding:0;-webkit-print-color-adjust:exact;print-color-adju
     return h('div', { class: 'stack' }, h('div', { class: 'po' }, (dr() ? 'پیش‌نویس دورهٔ بعد: ' : 'برنامهٔ سه‌ماهه: ') + fullRange()), draftBar(), h('p', { class: 'hint nop' }, fullRange() + ' · تنظیم تقویم از دکمهٔ چرخ‌دنده'), !dr() && todayUTC() >= periods()[2][0] + 14 * DAY ? h('div', { class: 'notice warn nop' }, 'از نیمهٔ ماه سوم گذشته؛ اهداف دورهٔ بعد را آماده کن.') : null, occCard(), warnBar(), h('div', { class: 'notice' }, 'روی هر خانه بزن: عادت یا فعالیت، عنوان و حجم و خروجی مشخص همان ماه. بر اساس ۸۰٪ توانت بنویس.'),
       h('div', { class: 'row nop', style: 'column-gap:32px' }, h('div', { class: 'row' }, kchip('habit'), h('span', { class: 'hint' }, 'مستمر و روزانه')), h('div', { class: 'row' }, kchip('activity'), h('span', { class: 'hint' }, 'مقطعی یا پروژه‌ای'))),
       h('div', { class: 'row nop', id: 'title-count' }, h('span', { class: 'chip' + (total > 3 * cap ? ' s2' : '') }, 'عنوان‌های سه ماه: ' + fa(total) + ' از ' + fa(3 * cap)), h('span', { class: 'hint' }, 'تکراری یک بار حساب می‌شود؛ هر سفر جدا.')),
+      h('div', { class: 'hint nop', id: 'st-legend' }, '✓ انجام شد · ○ نیمه‌کاره · ✗ انجام نشد · ؟ ارزیابی نشده'),
       viewPick(), viewMode() === 'month' ? monthCards() : frames, warns.map((x) => h('div', { class: 'notice warn' }, x)),
       h('button', { class: 'btn primary block nop', type: 'button', onclick: () => { if (typeof window.print !== 'function') { toast('چاپ در این محیط پشتیبانی نمی‌شود؛ فایل را در مرورگر باز کن'); return; } window.print(); } }, 'چاپ / ذخیرهٔ PDF'),
       h('p', { class: 'hint nop' }, 'در پنجرهٔ چاپ، «ذخیره به‌صورت PDF» را انتخاب کن. اگر پنجره باز نشد، فایل را در مرورگر باز کن.'), dataCard());
@@ -714,15 +722,20 @@ body{background:#fff;padding:0;-webkit-print-color-adjust:exact;print-color-adju
   const viewPick = () => h('div', { class: 'pills nop' }, [['cat', 'بر اساس دسته‌بندی'], ['month', 'بر اساس ماه']].map((v) => h('button', { class: 'tg' + (viewMode() === v[0] ? ' on' : ''), type: 'button', 'data-view': v[0], onclick: () => { ui.view = v[0]; try { localStorage.setItem(VIEW_KEY, v[0]); } catch (e) { /* ignore */ } render(); } }, v[1])));
   /* جدول ستونی: عنوان‌های هم‌نام (و همه‌ی «مطالعه»ها) در یک ردیف قرار می‌گیرند */
   const rowKey = (i) => { const t = tnorm(i.n); return t.startsWith('مطالعه') ? 'مطالعه' : t; };
-  function table(cols, heads, card, add, onlyStudy) {
+  function table(cols, heads, card, add, onlyStudy, colCls) {
     const keys = Array.from(new Set([].concat(...cols).map(rowKey))), of = (c, k) => c.filter((i) => rowKey(i) === k);
     const al = keys.filter((k) => k === 'مطالعه' || (!onlyStudy && cols.filter((c) => of(c, k).length).length > 1)).sort((a, b) => (b === 'مطالعه') - (a === 'مطالعه'));
     const rows = []; al.forEach((k) => { const n = Math.max(...cols.map((c) => of(c, k).length)); for (let j = 0; j < n; j++) rows.push([k, j]); });
-    return h('div', { class: 'fgrid al', style: 'grid-template-rows:repeat(' + (rows.length + 2) + ',auto)' }, cols.map((c, x) => h('div', { class: 'fcol', style: 'grid-row:span ' + (rows.length + 2) }, heads[x],
+    return h('div', { class: 'fgrid al', style: 'grid-template-rows:repeat(' + (rows.length + 2) + ',auto)' }, cols.map((c, x) => h('div', { class: 'fcol' + (colCls ? ' ' + colCls(x) : ''), style: 'grid-row:span ' + (rows.length + 2) }, heads[x],
       rows.map(([k, j]) => { const it = of(c, k)[j]; return h('div', { class: 'slot' }, it ? card(it) : null); }),
       h('div', { class: 'cell-stack' }, c.filter((i) => !al.includes(rowKey(i))).map(card), add ? add(x) : null))));
   }
-  const cellCard = (it) => h('button', { class: 'ac f', style: 'background:' + CC[it.cat], type: 'button', onclick: () => openItem(it.cat, it.col, it.id) }, h('b', {}, it.n), h('span', { class: 'det' }, detOf(it)), h('div', { class: 'kl' }, ico(it.k), KN[it.k]));
+  /* جای هر ماه نسبت به امروز: now / past / '' */
+  const monthState = (m) => { const P = periods(), t = todayUTC(); return t > P[2][1] ? 'past' : t >= P[m][0] && t <= P[m][1] ? 'now' : t > P[m][1] ? 'past' : ''; };
+  const nowTag = (m) => (monthState(m) === 'now' ? h('span', { class: 'now-tag nop' }, 'این ماه') : null);
+  const shortOf = (it) => [it.hm === 'up' ? 'افزایش به ' + it.amt + (it.src && it.src.unit ? ' ' + it.src.unit : '') : it.hm === 'same' ? 'بدون تغییر' : it.det || it.out || '', it.book || ''].filter(Boolean).join(' · ');
+  const stBadge = (it) => { const c = S.calc[it.id], st = c && c.r ? status(it) : 0; if (!st && !monthState(it.col)) return null; return h('span', { class: 'gst nop gst' + st, 'aria-label': ['ارزیابی نشده', 'انجام شد', 'نیمه‌کاره', 'انجام نشد'][st] }, st ? MARK[st] : '؟'); };
+  const cellCard = (it) => h('button', { class: 'ac f', style: 'background:' + CC[it.cat], type: 'button', onclick: () => openItem(it.cat, it.col, it.id) }, stBadge(it), h('b', {}, it.n), h('span', { class: 'det short' }, shortOf(it)), h('span', { class: 'det full' }, detOf(it)), h('div', { class: 'kl' }, ico(it.k), KN[it.k]));
   const addBtn = (a, m) => h('button', { class: 'ac add', type: 'button', 'aria-label': 'افزودن', onclick: () => openItem(a, m) }, '＋');
   const itemsOf = (a, m) => list().filter((it) => it.cat === a && it.col === m);
   function monthCards() {
@@ -730,7 +743,7 @@ body{background:#fff;padding:0;-webkit-print-color-adjust:exact;print-color-adju
     const cards = [0, 1, 2].map((m) => { const open = ui.mf[m] == null ? m === cur : ui.mf[m], t = inMonth(m);
       return h('div', { class: 'frame mcard', style: 'border-color:' + MC[m] },
         h('button', { class: 'fh', type: 'button', 'aria-expanded': open ? 'true' : 'false', onclick: () => { ui.mf[m] = !open; render(); } }, h('b', {}, mname(m)), sub(m) ? h('span', { class: 'small muted' }, sub(m)) : null, h('span', { class: 'chip' }, fa(t) + ' هدف'), occCols()[m].some((x) => x.o.warn) ? h('span', { class: 'chip' }, '⚠ مناسبت') : null, h('span', { class: 'arr' }, open ? '▾' : '▸')),
-        h('div', { class: 'mbody' + (open ? '' : ' shut') }, table(A.map((name, a) => itemsOf(a, m)), A.map((name, a) => h('div', { class: 'mh sm', style: 'background:' + CC[a] }, h('b', {}, name), h('span', {}, fa(inMonth(m, a)) + ' هدف'))), cellCard, (a) => addBtn(a, m), true)));
+        h('div', { class: 'mbody ' + monthState(m) + (open ? '' : ' shut') }, table(A.map((name, a) => itemsOf(a, m)), A.map((name, a) => h('div', { class: 'mh sm', style: 'background:' + CC[a] }, h('b', {}, name), h('span', {}, fa(inMonth(m, a)) + ' هدف'))), cellCard, (a) => addBtn(a, m), true)));
     });
     return [cards, dr() ? null : h('div', { class: 'card stack nop' }, h('b', {}, 'کارهای زاپاس'), A.map((name, a) => h('div', { class: 'stack' }, h('span', { class: 'small muted' }, name), spareBlock(a))))];
   }

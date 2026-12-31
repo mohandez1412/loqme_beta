@@ -650,6 +650,7 @@
       } else root.append(emptyState('دوره فعالی نداری',
         S.habits.length ? 'یک دوره شروع کن تا ثبت روزانه فعال شود.' : 'اول عادت‌هایت را اضافه کن، بعد یک دوره ۴۰ روزه شروع کن.',
         S.habits.length ? tabBtn('cycles', 'شروع دوره') : tabBtn('habits', 'افزودن عادت')));
+      const tG0 = tasksCard([goalsTask(today)].filter(Boolean)); if (tG0) root.append(tG0);
       return root;
     }
     const end = C.plannedEnd(cyc);
@@ -715,6 +716,8 @@
     if (tB) tasks.push(tB);
     const tP = preTask();
     if (tP) tasks.push(tP);
+    const tG = goalsTask(today);
+    if (tG) tasks.push(tG);
     const tc = tasksCard(tasks);
     if (tc) root.append(tc);
     const prog = C.dayProgress(S, cyc, date);
@@ -1822,6 +1825,18 @@
       go: () => { ui.tab = 'analysis'; ui.anTab = 'records'; ui.dashCycle = cyc.id; render(); } };
   }
   // یک کارت جمع‌وجور برای همه‌ی کارهای باز؛ با لمس باز و بسته می‌شود
+  /* یادآوری ارزیابی هدف‌ها: ۵ روز آخر هر ماه و ماه‌های گذشته‌ی همین سه‌ماهه؛ داده‌ی هدف‌ها فقط خوانده می‌شود */
+  function goalsTask(today) {
+    const g = goalsGet(); if (!g || !Array.isArray(g.per) || !Array.isArray(g.items)) return null;
+    const calc = g.calc || {}; let cur = 0, old = 0;
+    g.items.forEach((it) => {
+      const p = it && g.per[it.col]; if (!p || it.col > 2 || (calc[it.id] && calc[it.id].r)) return;
+      if (today > p[1]) old++; else if (today >= p[0] && today >= C.addDays(p[1], -4)) cur++;
+    });
+    if (!cur && !old) return null;
+    const text = [cur ? 'ارزیابی هدف‌های این ماه مانده است.' : '', old ? fa(old) + ' هدف از ماه‌های قبل هنوز ارزیابی نشده.' : ''].filter(Boolean).join(' ');
+    return { id: 'goals', short: 'ارزیابی هدف‌ها', text: text, btn: 'رفتن به ارزیابی', tone: '', go: () => { givePass(); location.href = 'goals.html#calc'; } };
+  }
   function tasksCard(tasks) {
     if (!tasks.length) return null;
     const open = !!ui.tasksOpen;
