@@ -611,7 +611,8 @@ body{background:#fff;padding:0;-webkit-print-color-adjust:exact;print-color-adju
         h('p', { class: 'small muted' }, A[it.cat] + (it.leaf ? ' (' + cls(it) + ')' : '') + ' · هدف این ماه: ' + detOf(it)), body, hint ? h('p', { class: 'hint' }, hint) : null,
         st > 1 ? h('div', { class: 'stack' }, h('span', { class: 'hint' }, 'ریشهٔ مشکل چه بود؟'),
           h('div', { class: 'row' }, CAUSES.map((x) => h('button', { class: 'tg' + (c.causes.indexOf(x[0]) >= 0 ? ' on' : ''), type: 'button', onclick: () => { toggle(c.causes, x[0]); save(); render(); } }, x[0]))),
-          h('textarea', { class: 'input', placeholder: 'توضیح کوتاه (اختیاری)', value: c.note, oninput: (e) => { c.note = e.target.value; save(); } })) : null));
+          h('textarea', { class: 'input', placeholder: 'توضیح کوتاه (اختیاری)', value: c.note, oninput: (e) => { c.note = e.target.value; save(); } })) : null,
+        c.r || c.open ? h('button', { class: 'btn sm clear-eval' + (ui.rm === it.id ? ' danger' : ''), type: 'button', onclick: () => { if (ui.rm !== it.id) { ui.rm = it.id; render(); return; } ui.rm = null; delete S.calc[it.id]; save(); render(); toast('ارزیابی پاک شد'); } }, ui.rm === it.id ? 'مطمئنم؛ پاک شود' : 'پاک کردن ارزیابی') : null));
     });
     const sts = L.map(status), carry = L.filter((it) => status(it) > 1), cnt = [1, 2, 3].map((s) => sts.filter((x) => x === s).length), nextPlan = m < N - 1 ? S.items.filter((it) => it.col === m + 1).length : 0;
     cards.push(h('div', { class: 'card stack' }, h('h2', {}, 'جمع‌بندی ' + mname(m)), h('p', {}, '✓ ' + fa(cnt[0]) + '  ○ ' + fa(cnt[1]) + '  ✗ ' + fa(cnt[2]) + ' · تحقق ماه: ' + fa(pctOf(L)) + '٪' + (L.some((it) => !status(it)) ? ' (موقت)' : '')),
